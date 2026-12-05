@@ -4067,27 +4067,64 @@ function tryFinalizeAndClearOrder(silentMode) {
    عضو بمستند مفتاحه رقم هاتفه نفسه (بدل uid حساب حقيقي).
 */
 function getLoyaltySettings() {
-    return getData('sys_loyalty_settings') || {
+    const defaults = {
         pointsPerThousand: 1,     // نقطة وحدة لكل 1000 د.ع بالفاتورة
         redeemThreshold:   50,    // النقاط المطلوبة لوجبة مجانية
         redeemRewardText:  'وجبة مجانية (حتى 10,000 د.ع)',
         referralBonusReferrer: 20, // 🆕 نقاط تُمنح لصاحب الدعوة
         referralBonusNewbie:   10  // 🆕 نقاط ترحيبية للصديق الجديد
     };
+    // 🛠️ getData يرجّع [] لو ماكو إعدادات محفوظة بهذا الجهاز (مثل جهاز الزبون)،
+    // فكانت بطاقة VIP تطلع NaN/undefined. ندمج المحفوظ فوق القيم الافتراضية.
+    const saved = getData('sys_loyalty_settings');
+    return (saved && typeof saved === 'object' && !Array.isArray(saved))
+        ? Object.assign({}, defaults, saved) : defaults;
 }
 
 function saveLoyaltySettings(settings) {
     setData('sys_loyalty_settings', settings);
 }
 
+// 🔒 عضوية VIP صارت من السيرفر: الرمز ما يوصل للمتصفح أبداً. الدخول يرجّع
+// "جلسة" (token) تنحفظ بهذا الجهاز، والبطاقة تنقرا بيها بس. بدون جلسة = مو مسجّل.
 function getCurrentVipPhone() {
+    if (!localStorage.getItem('mim89_vip_token')) return null;
     return localStorage.getItem('mim89_vip_phone') || null;
 }
-function setCurrentVipPhone(phone) {
+function setCurrentVipPhone(phone, token) {
     localStorage.setItem('mim89_vip_phone', phone);
+    if (token) localStorage.setItem('mim89_vip_token', token);
 }
 function clearCurrentVipPhone() {
     localStorage.removeItem('mim89_vip_phone');
+    localStorage.removeItem('mim89_vip_token');
+}
+
+const MIM89_VIP_API = 'https://europe-west1-mim89-ff938.cloudfunctions.net/';
+// استدعاء دالة سيرفر (callable) عبر fetch مباشر، بمهلة 15 ثانية
+async function mim89VipCall(name, data) {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+    let res, body;
+    try {
+        res = await fetch(MIM89_VIP_API + name, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: data || {} }),
+            signal: ctrl ? ctrl.signal : undefined
+        });
+        body = await res.json().catch(() => ({}));
+    } catch (e) {
+        throw { code: 'vip/network', message: 'تعذّر الاتصال، تأكد من الإنترنت وحاول مرة ثانية' };
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+    if (body && body.error) {
+        throw { code: 'vip/' + String(body.error.status || 'error').toLowerCase(),
+                message: body.error.message || 'صار خطأ، حاول مرة ثانية.' };
+    }
+    if (!res.ok) throw { code: 'vip/http', message: 'صار خطأ، حاول مرة ثانية.' };
+    return body ? body.result : null;
 }
 
 // 📝 تسجيل عضو جديد بـ MIM89 VIP - برقم الهاتف ورمز شخصي بس
@@ -4099,54 +4136,30 @@ function clearCurrentVipPhone() {
 async function signUpLoyaltyMember(name, phone, birthdate, gender, pin, referredByPhone) {
     const cleanPhone = String(phone).replace(/[^0-9]/g,'');
     if (!cleanPhone) throw { code: 'vip/invalid-phone', message: 'رقم الهاتف غير صحيح' };
-    if (!pin || pin.length < 4) throw { code: 'vip/weak-pin', message: 'الرمز 4 أرقام على الأقل' };
+    if (!pin || !/^[0-9]{4,8}$/.test(String(pin)))
+        throw { code: 'vip/weak-pin', message: 'الرمز لازم يكون من 4 إلى 8 أرقام' };
 
-    await ensureAnonymousSignedIn();
-
-    const existing = await restGetDocument('loyalty_members', cleanPhone);
-    if (existing)
-        throw { code: 'vip/already-exists', message: 'هذا الرقم مسجّل عضوية أصلاً - سجّل دخولك' };
-
-    const settings = getLoyaltySettings();
-    let startingPoints = 0;
-    let referrerPhone  = null;
-
-    // 🎁 التحقق من رمز الدعوة (رقم هاتف صديق مسجّل)
-    // 🔒 حماية: الزبون ما يكدر يعدّل نقاط أي عضو. فقط نسجّل "من دعاه"،
-    // والنقاط (للصديق ولصاحب الدعوة) تنضاف تلقائياً من الكاشير عند أول طلب للعضو الجديد.
-    if (referredByPhone) {
-        const cleanReferrer = String(referredByPhone).replace(/[^0-9]/g,'');
-        if (cleanReferrer && cleanReferrer !== cleanPhone) {
-            const referrerData = await restGetDocument('loyalty_members', cleanReferrer);
-            if (referrerData) referrerPhone = cleanReferrer;
-        }
-    }
-
-    await restSetDocument('loyalty_members', cleanPhone, {
-        name, phone: cleanPhone, birthdate, gender, pin,
-        points: 0, joinedAt: Date.now(), lastOrderDate: null,
-        referredBy: referrerPhone, referralsCount: 0
-    }, false);
-
-    setCurrentVipPhone(cleanPhone);
-    return { phone: cleanPhone, welcomeBonus: 0, pendingReferralBonus: !!referrerPhone };
+    // 🔒 التسجيل من السيرفر: يتأكد من الرقم ورمز الدعوة، ويحفظ الرمز مشفّر
+    const r = await mim89VipCall('vipSignup', {
+        name: String(name || ''), phone: cleanPhone,
+        birthdate: String(birthdate || ''), gender: String(gender || ''),
+        pin: String(pin), referredBy: referredByPhone ? String(referredByPhone) : ''
+    });
+    setCurrentVipPhone(r.phone, r.token);
+    return { phone: r.phone, welcomeBonus: 0, pendingReferralBonus: !!r.pendingReferralBonus };
 }
 
 async function logInLoyaltyMember(phone, pin) {
     const cleanPhone = String(phone).replace(/[^0-9]/g,'');
-    await ensureAnonymousSignedIn();
-
-    const data = await restGetDocument('loyalty_members', cleanPhone);
-    if (!data)
-        throw { code: 'vip/not-found', message: 'ماكو عضوية بهذا الرقم' };
-    if (String(data.pin) !== String(pin))
-        throw { code: 'vip/wrong-pin', message: 'الرمز غلط' };
-
-    setCurrentVipPhone(cleanPhone);
-    return { phone: cleanPhone };
+    // 🔒 التحقق من الرمز بالسيرفر (مع قفل مؤقت بعد محاولات غلط كثيرة)
+    const r = await mim89VipCall('vipLogin', { phone: cleanPhone, pin: String(pin || '') });
+    setCurrentVipPhone(r.phone, r.token);
+    return { phone: r.phone };
 }
 
 function logOutLoyaltyMember() {
+    const token = localStorage.getItem('mim89_vip_token');
+    if (token) mim89VipCall('vipLogout', { token }).catch(() => {});
     clearCurrentVipPhone();
 }
 
@@ -4164,11 +4177,22 @@ async function ensureAnonymousSignedIn() {
     return cred.user;
 }
 
+// 🎫 بطاقة العضو الحالي (بالجلسة المحفوظة بهذا الجهاز)
 async function getLoyaltyMemberInfo(phone) {
     if (!phone) return null;
-    await ensureAnonymousSignedIn();
-    const data = await restGetDocument('loyalty_members', phone);
-    return data ? { id: phone, ...data } : null;
+    const token = localStorage.getItem('mim89_vip_token');
+    if (!token) return null;
+    try {
+        const card = await mim89VipCall('vipCard', { token });
+        return card ? { id: card.phone, ...card } : null;
+    } catch (err) {
+        // جلسة منتهية/ملغاة: نطلّعه حتى يسجّل دخول من جديد
+        if (err && (err.code === 'vip/unauthenticated' || err.code === 'vip/not_found' || err.code === 'vip/not-found')) {
+            clearCurrentVipPhone();
+            return null;
+        }
+        throw err;
+    }
 }
 
 // 🔍 البحث عن عضو بواسطة رقم الهاتف (يُستخدم وقت منح النقاط تلقائياً)
