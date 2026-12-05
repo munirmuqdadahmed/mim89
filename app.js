@@ -1698,19 +1698,35 @@ function getLocalMaxOrderNumberToday() {
 }
 
 // 🛠️ إصلاح: رقم محلي فوري + مزامنة السحابة في الخلفية
+// 🆕🎯 دقة: الرقم المحلي (لما السحابة بطيئة) كان يعتمد بس على فواتير هذا
+// الجهاز، فلو جهاز ثاني طلّع أرقام أعلى، يتكرر نفس الرقم بجهازين. الحين
+// ناخذ الأعلى من: فواتير الجهاز، آخر رقم شفناه بالسحابة (نتابعه لحظياً)،
+// وآخر رقم طلّعه هذا الجهاز (حتى لو فاتورته لسا ما انحفظت).
+let mim89CloudCounterSeen = { date: null, n: 0 };
+let mim89CounterWatchOn   = false;
+function watchDailyOrderCounter() {
+    if (!db || mim89CounterWatchOn) return;
+    mim89CounterWatchOn = true;
+    try {
+        db.collection("system_counters").doc("daily_order_counter").onSnapshot(
+            snap => {
+                const d = snap.exists ? snap.data() : {};
+                mim89CloudCounterSeen = { date: d.date || null, n: cleanPrice(d.lastNumber) };
+            },
+            () => { mim89CounterWatchOn = false; }
+        );
+    } catch (_) { mim89CounterWatchOn = false; }
+}
+function rememberIssuedOrderNumber(n) {
+    try { localStorage.setItem('mim89_last_issued_' + getTodayString(), String(n)); } catch (_) {}
+}
+function getLastIssuedOrderNumberToday() {
+    return cleanPrice(localStorage.getItem('mim89_last_issued_' + getTodayString()));
+}
 function getOrderSequenceLocal() {
-    const completed  = getData('sys_completed_orders') || [];
-    const todayStr   = getTodayString();
-    const todayOrders = completed.filter(o => o.dateDate === todayStr);
-    let maxNum = 0;
-    if (todayOrders.length > 0) {
-        todayOrders.forEach(o => {
-            const num = cleanPrice(o.orderNum || o.orderNumber);
-            if (num > maxNum) maxNum = num;
-        });
-    }
-
-
+    const todayStr = getTodayString();
+    const cloudSeen = mim89CloudCounterSeen.date === todayStr ? mim89CloudCounterSeen.n : 0;
+    const maxNum = Math.max(getLocalMaxOrderNumberToday(), cloudSeen, getLastIssuedOrderNumberToday());
     return maxNum > 0 ? maxNum + 1 : 101;
 }
 
@@ -1752,17 +1768,23 @@ async function getNextOrderNumberFromCloud(localFloor) {
 
 // 🔢 حجز رقم الطلب: مرة وحدة فقط لحظة الإتمام، بمهلة 4 ثواني ثم رقم محلي
 async function allocateOrderNumber() {
-    const localFloor = getLocalMaxOrderNumberToday();
-    if (!db) return getOrderSequenceLocal();
-    try {
-        return await Promise.race([
-            getNextOrderNumberFromCloud(localFloor),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
-        ]);
-    } catch (e) {
-        console.warn('تعذّر حجز رقم من السحابة، استخدام رقم محلي:', e);
-        return getOrderSequenceLocal();
+    watchDailyOrderCounter();
+    const localFloor = Math.max(getLocalMaxOrderNumberToday(), getLastIssuedOrderNumberToday());
+    let n;
+    if (!db) n = getOrderSequenceLocal();
+    else {
+        try {
+            n = await Promise.race([
+                getNextOrderNumberFromCloud(localFloor),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
+            ]);
+        } catch (e) {
+            console.warn('تعذّر حجز رقم من السحابة، استخدام رقم محلي:', e);
+            n = getOrderSequenceLocal();
+        }
     }
+    rememberIssuedOrderNumber(n);
+    return n;
 }
 
 /* ==========================================
@@ -2187,7 +2209,7 @@ function togglePercentDiscount() {
     const doApply = () => {
         currentPercentValue = pVal;
         activeDiscountType  = 'percent';
-        posDiscountAmount   = (subtotal * pVal) / 100;
+        posDiscountAmount   = Math.round((subtotal * pVal) / 100);
         logAudit('خصم نسبة', {
             pct:    pVal,
             amount: posDiscountAmount,
@@ -2239,6 +2261,7 @@ function promptAmountDiscount() {
 function clearAllDiscounts() {
     activeDiscountType  = null;
     posDiscountAmount   = 0;
+    mim89CouponPercent  = 0;
     currentPercentValue = 0;
     updateDiscountUIState(null, '');
     const clearBtn = document.getElementById('btnClearDiscountX');
@@ -2250,8 +2273,13 @@ function recalculateActiveDiscount() {
     const subtotal = posCart.reduce((s,i) => s + cleanPrice(i.price)*cleanPrice(i.qty), 0);
     if (subtotal === 0) { clearAllDiscounts(); return; }
     if (activeDiscountType === 'free')    posDiscountAmount = subtotal;
-    if (activeDiscountType === 'percent') posDiscountAmount = (subtotal * currentPercentValue) / 100;
+    if (activeDiscountType === 'percent') posDiscountAmount = Math.round((subtotal * currentPercentValue) / 100);
+    if (activeDiscountType === 'coupon' && mim89CouponPercent > 0)
+        posDiscountAmount = Math.round((subtotal * mim89CouponPercent) / 100);
+    // الخصم ما يصير أكبر من السلة
+    if (posDiscountAmount > subtotal) posDiscountAmount = subtotal;
 }
+let mim89CouponPercent = 0;
 
 function updateDiscountUIState(type, badgeText) {
     const badge    = document.getElementById('discountStatusBadge');
@@ -2277,9 +2305,11 @@ function applyCouponAtCashier() {
     if (!found) return alert("⚠️ الكود غير صحيح أو غير مفعّل!");
 
     activeDiscountType = 'coupon';
+    // 🎯 دقة: كوبون النسبة يتحدث لما تتغير السلة (كان يضل على مبلغ السلة القديم)
+    mim89CouponPercent = found.type === 'percent' ? cleanPrice(found.value) : 0;
     posDiscountAmount  = found.type === 'percent'
-        ? (subtotal * cleanPrice(found.value)) / 100
-        : cleanPrice(found.value);
+        ? Math.round((subtotal * cleanPrice(found.value)) / 100)
+        : Math.min(cleanPrice(found.value), subtotal);
     logAudit('كوبون خصم', { code, amount: posDiscountAmount });
     updateDiscountUIState('coupon', '🏷️ كوبون ' + found.code);
     renderPosCart();
@@ -2288,6 +2318,28 @@ function applyCouponAtCashier() {
 /* ==========================================
    🛒 عرض السلة
    ========================================== */
+// 🆕 تفصيل الحساب فوق المجموع: الأصناف، الخصم، التوصيل - حتى الكاشير يشوف
+// بالضبط شلون طلع المبلغ قبل ما يطبع
+function renderPosTotalsBreakdown(subtotal, discount, deliveryFee) {
+    const totalEl = document.getElementById('posTotalAmount');
+    if (!totalEl) return;
+    let box = document.getElementById('posTotalsBreakdown');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'posTotalsBreakdown';
+        box.className = 'pos-breakdown';
+        const row = totalEl.closest('div');
+        if (row && row.parentNode) row.parentNode.insertBefore(box, row);
+    }
+    const fmt = n => Math.round(n).toLocaleString('ar-IQ') + ' د.ع';
+    const items = posCart.reduce((s,i) => s + cleanPrice(i.qty), 0);
+    if (!subtotal) { box.innerHTML = ''; return; }
+    box.innerHTML =
+        '<div><span>الأصناف (' + items + ')</span><span>' + fmt(subtotal) + '</span></div>' +
+        (discount > 0 ? '<div class="neg"><span>الخصم</span><span>− ' + fmt(discount) + '</span></div>' : '') +
+        (deliveryFee > 0 ? '<div><span>التوصيل</span><span>+ ' + fmt(deliveryFee) + '</span></div>' : '');
+}
+
 function renderPosCart() {
     const list    = document.getElementById('posCartList');
     const totalEl = document.getElementById('posTotalAmount');
@@ -2298,6 +2350,7 @@ function renderPosCart() {
             '<p style="text-align:center;color:#555;font-size:0.8rem;padding:14px;">' +
             'اختر الوجبات للإضافة</p>';
         if (totalEl) totalEl.innerText = "0 د.ع";
+        renderPosTotalsBreakdown(0, 0, 0);
         return;
     }
 
@@ -2355,6 +2408,9 @@ function renderPosCart() {
             '</div>' + notesTags + quickBtns + '</div>';
     }).join('');
 
+    // 🎯 الملاحظات كانت تنمسح كل ما تضيف صنف (الحقل ينبني من جديد) - نحتفظ بيها
+    const prevNotes = document.getElementById('posOrderNotesInput')?.value || '';
+
     // حقل الملاحظات العامة
     html += '<div style="margin-top:6px;border-top:1px dashed #222;padding-top:5px;">' +
         '<input type="text" id="posOrderNotesInput" placeholder="ملاحظات الطلب..." ' +
@@ -2362,9 +2418,14 @@ function renderPosCart() {
         'border-radius:5px;color:#fff;font-size:0.78rem;box-sizing:border-box;"></div>';
 
     list.innerHTML = html;
+    if (prevNotes) {
+        const notesEl = document.getElementById('posOrderNotesInput');
+        if (notesEl) notesEl.value = prevNotes;
+    }
 
     const deliveryFee = getPosDeliveryFee();
     const finalTotal  = Math.max(0, subtotal - posDiscountAmount) + deliveryFee;
+    renderPosTotalsBreakdown(subtotal, posDiscountAmount, deliveryFee);
 
     if (totalEl) {
         if (posDiscountAmount > 0) {

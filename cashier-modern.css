@@ -1,0 +1,108 @@
+/* ==========================================
+   ✨ شكل مودرن لشاشة الكاشير - فوق style.css وما يغير ألوان الهوية
+   ========================================== */
+
+/* ---------- رسائل أنيقة ---------- */
+#mimToastHost {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 100001; display: flex; flex-direction: column; gap: 8px;
+    width: min(460px, 92vw); pointer-events: none;
+}
+.mim-toast {
+    pointer-events: auto; position: relative;
+    background: rgba(20, 20, 26, 0.96); color: #fff;
+    border: 1px solid rgba(255,255,255,0.08); border-right: 5px solid var(--blue-accent, #38bdf8);
+    border-radius: 14px; padding: 12px 40px 12px 14px;
+    font-family: Tajawal, sans-serif; font-weight: 800; font-size: 0.92rem; line-height: 1.5;
+    white-space: pre-line; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px); animation: mimToastIn .22s ease-out;
+    transition: opacity .35s, transform .35s;
+}
+.mim-toast-ok   { border-right-color: var(--success-green, #10b981); }
+.mim-toast-warn { border-right-color: var(--warning, #f59e0b); }
+.mim-toast-err  { border-right-color: var(--danger-red, #ef4444); background: rgba(45, 12, 12, 0.97); }
+.mim-toast-out  { opacity: 0; transform: translateY(-8px); }
+.mim-toast-x {
+    position: absolute; top: 8px; left: 10px; right: auto;
+    background: none; border: none; color: #888; cursor: pointer; font-size: 0.9rem;
+}
+@keyframes mimToastIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- الهيدر وشريط الشيفت ---------- */
+.mim-modern .pos-header {
+    background: rgba(12, 12, 16, 0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.mim-stats {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    font-family: Tajawal, sans-serif; font-size: 0.8rem; color: var(--text-muted, #8a8a9a);
+}
+.mim-stats span {
+    background: #15151c; border: 1px solid #23232e; border-radius: 999px;
+    padding: 4px 12px; white-space: nowrap;
+}
+.mim-stats b { color: var(--text-light, #f0f0f4); font-size: 0.9rem; }
+.mim-stats span.hot { border-color: rgba(245,158,11,0.6); cursor: pointer; }
+.mim-stats span.hot b { color: var(--gold-bright, #fbbf24); }
+
+/* ---------- البحث والأقسام ---------- */
+.mim-modern #posSearchInput {
+    border-radius: 14px; padding: 11px 14px !important; font-size: 0.95rem !important;
+    background: #111117; border: 1px solid #24242f;
+}
+.mim-modern #posSearchInput:focus { border-color: var(--gold-primary, #f59e0b); box-shadow: 0 0 0 3px var(--gold-glow, rgba(245,158,11,.25)); outline: none; }
+.mim-modern .category-tab { border-radius: 999px; }
+
+/* ---------- كروت الأصناف ---------- */
+.mim-modern .products-grid { gap: 10px; }
+.mim-modern .pos-product-card {
+    position: relative; border-radius: 16px; overflow: hidden;
+    background: linear-gradient(180deg, #15151c, #101015);
+    border: 1px solid #22222c; transition: transform .12s, border-color .12s, box-shadow .12s;
+}
+.mim-modern .pos-product-card:hover { transform: translateY(-2px); border-color: rgba(245,158,11,0.45); box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
+.mim-modern .pos-product-card:active { transform: scale(0.97); }
+.mim-modern .pos-product-card.in-cart { border-color: var(--gold-primary, #f59e0b); box-shadow: 0 0 0 1px var(--gold-primary, #f59e0b) inset; }
+.pos-product-ph {
+    width: 100%; aspect-ratio: 4 / 3; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 30% 20%, #2a2112, #15151c 70%);
+    color: var(--gold-bright, #fbbf24); font-size: 2rem; font-weight: 900;
+    font-family: Tajawal, sans-serif;
+}
+.pos-qty-badge {
+    position: absolute; top: 6px; right: 6px; min-width: 26px; height: 26px; padding: 0 6px;
+    border-radius: 999px; background: var(--gold-primary, #f59e0b); color: #000;
+    font-weight: 900; font-size: 0.85rem; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
+/* ---------- السلة ---------- */
+.mim-modern .pos-cart-box { border-radius: 18px; }
+.mim-modern #posOrderTypeGroup .toggle-btn,
+.mim-modern #posPaymentGroup .toggle-btn { border-radius: 12px; min-height: 40px; font-size: 0.88rem; }
+.mim-more { margin: 2px 0 4px; }
+.mim-more > summary {
+    cursor: pointer; list-style: none; color: #c084fc; font-size: 0.78rem; font-weight: 800;
+    padding: 4px 2px; user-select: none;
+}
+.mim-more > summary::-webkit-details-marker { display: none; }
+.mim-more[open] > summary { color: #e9d5ff; }
+.pos-breakdown { font-family: Tajawal, sans-serif; font-size: 0.8rem; color: var(--text-muted, #8a8a9a); margin-bottom: 4px; }
+.pos-breakdown > div { display: flex; justify-content: space-between; padding: 1px 0; }
+.pos-breakdown > div.neg span:last-child { color: var(--success-green, #10b981); }
+
+/* ---------- زر الحساب ---------- */
+.mim-modern button[onclick="openQuickCashModal()"] {
+    border-radius: 14px !important; min-height: 50px; font-size: 1rem !important;
+    transition: transform .1s, filter .1s;
+}
+.mim-modern button[onclick="openQuickCashModal()"]:active { transform: scale(0.98); }
+.mim-modern button[onclick="openQuickCashModal()"]:not(.mim-pay-ready) { filter: grayscale(0.6) brightness(0.8); }
+.mim-pay-total { font-weight: 900; }
+
+/* ---------- الشاشات الصغيرة ---------- */
+@media (max-width: 900px) {
+    .mim-stats span { padding: 3px 8px; font-size: 0.72rem; }
+}
