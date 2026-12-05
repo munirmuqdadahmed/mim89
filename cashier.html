@@ -800,6 +800,8 @@
     // قديمة من app.js للأبد من كاش المتصفح. الحل: ختم وقت تلقائي بكل تحميل
     // صفحة يضمن نسخة جديدة 100% دائماً، بدون أي تحديث يدوي مستقبلي أبداً.
     document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');
+    // 🟢 ربط طلبي: ينحمّل بعد app.js
+    document.write('<script src="talabi-link.js?v=' + Date.now() + '"><\/script>');
 </script>
 <script>
 /* ==========================================
