@@ -118,6 +118,13 @@ body.mm-v2 .public-brand-title { font-size: 1.15rem; }
     opacity: 0; transition: opacity .35s, transform .5s;
 }
 .mm-offer-img img.ok, .mm-item-img img.ok { opacity: 1; }
+/* لمسة خفيفة تخلي ألوان الأكل أحلى وتوحّد الصور */
+.mm-offer-img img, .mm-item-img img { filter: saturate(1.15) contrast(1.05) brightness(1.03); }
+.mm-item.soon { cursor: default; opacity: 0.8; }
+.mm-soon {
+    background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35);
+    font-size: 0.74rem; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+}
 .mm-ph {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font-size: 3rem;

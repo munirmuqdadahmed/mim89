@@ -81,9 +81,30 @@
 
     // ------------------------------------------------------------------
     // 🍔 رسم المينيو
+    // إيموجي يناسب الوجبة نفسها (لو ماكو صورة)
+    const EMOJI_BY_NAME = [
+        [/بوكس|كومبو|عائلي|لمة|شلة|عرض/, '🍱'], [/شاورما|تويستر|راب|لفة/, '🌯'],
+        [/بركر|برگر|برجر/, '🍔'], [/زنجر|دجاج|كنتاكي|ستريبس|كرسبي/, '🍗'],
+        [/فنكر|بطاطا|بطاطس|حلقات/, '🍟'], [/هوت ?دوغ/, '🌭'], [/ريزو|رز/, '🍚'],
+        [/بيبسي|سفن|ميرندا|ديو|شاني|عصير|ماء|مشروب|كولا/, '🥤'], [/صوص|ثومية|مايونيز/, '🥣'],
+        [/سوشي/, '🍣'], [/سيزر|سلطة/, '🥗'], [/ساندويش|سندويش|صمون/, '🥪']
+    ];
+    function emojiFor(item, cat) {
+        const n = String(item && item.name || '');
+        for (const [re, e] of EMOJI_BY_NAME) if (re.test(n)) return e;
+        return firstEmoji(cat && cat.name);
+    }
+    // صور "placeholder" الرمادية تنعامل كأنه ماكو صورة
+    function realImage(item) {
+        const src = String(item.image || item.img || '');
+        if (!src || /placeholder\.com|placehold\.co|dummyimage\.com/i.test(src)) return '';
+        return src;
+    }
+    function isSoon(cat) { return /قريب/.test(String(cat && cat.name || '')); }
+
     function itemImage(item, cat) {
-        const src = item.image || item.img || '';
-        const ph = '<div class="mm-ph">' + firstEmoji(cat && cat.name) + '</div>';
+        const src = realImage(item);
+        const ph = '<div class="mm-ph">' + emojiFor(item, cat) + '</div>';
         if (!src) return ph;
         return ph + '<img src="' + esc(src) + '" alt="' + esc(item.name) + '" loading="lazy" ' +
                'onload="this.classList.add(\'ok\')" onerror="this.remove()">';
@@ -121,6 +142,14 @@
     }
 
     function itemRow(item, cat) {
+        if (isSoon(cat)) {
+            const d = item.ingredients || item.desc || '';
+            return '<article class="mm-item soon">' +
+                '<div class="mm-item-body"><h3>' + esc(item.name) + '</h3>' +
+                (d ? '<p>' + esc(d) + '</p>' : '') +
+                '<div class="mm-row"><span class="mm-soon">⏳ قريباً</span></div></div>' +
+                '<div class="mm-item-img">' + itemImage(item, cat) + '</div></article>';
+        }
         const out = isOut(item);
         const open = out ? '' : ' onclick="openItemCustomizationModal(\'' + idArg(item.id) + '\')"';
         const desc = item.ingredients || item.desc || '';
@@ -200,7 +229,8 @@
         };
         if (offerItems.length) addChip('🔥 العروض', 'mmOffers');
 
-        categories.forEach(cat => {
+        const ordered = categories.filter(c => !isSoon(c)).concat(categories.filter(isSoon));
+        ordered.forEach(cat => {
             if (offerCatIds.has(String(cat.id))) return;
             const ci = items.filter(i => catOf(i) === cleanPrice(cat.id));
             if (!ci.length) return;
