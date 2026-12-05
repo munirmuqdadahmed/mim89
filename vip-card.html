@@ -94,10 +94,18 @@
             }
 
             try {
-                await ensureAnonymousSignedIn();
+                // 🔒 البطاقة تنقرا من السيرفر بالجلسة - ما نحتاج دخول مجهول هنا
                 const member = await getLoyaltyMemberInfo(phone);
                 if (!member) {
-                    content.innerHTML = '<p class="empty-note">⚠️ تعذّر إيجاد بطاقتك.</p>';
+                    // 🔒 الجلسة انتهت أو هذا الجهاز مسجّل بالطريقة القديمة: نطلب دخول جديد
+                    content.innerHTML = `
+                    <div style="text-align:center;padding:50px 20px;">
+                        <p style="color:#ccc;margin-bottom:14px;">سجّل دخولك من جديد لتشوف بطاقتك</p>
+                        <a href="vip-login.html" style="background:#ffd700;color:#000;
+                           padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:900;">
+                           تسجيل الدخول
+                        </a>
+                    </div>`;
                     return;
                 }
 
