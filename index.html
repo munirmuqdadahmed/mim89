@@ -806,6 +806,9 @@
     // تحميل صفحة - هذا يضمن جلب نسخة جديدة 100% من السيرفر كل مرة، بدون
     // أي كاش قديم، وبدون أي حاجة لتذكّر تحديث رقم بأي ملف مستقبلاً أبداً.
     document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');
+    // 🆕 شكل المينيو الجديد (عروض بالأعلى، قائمة أشهى، سلة ذكية)
+    document.write('<link rel="stylesheet" href="menu-modern.css?v=' + Date.now() + '">');
+    document.write('<script src="menu-plus.js?v=' + Date.now() + '"><\/script>');
 </script>
 <script>
     var activeAppliedCoupon      = null;
