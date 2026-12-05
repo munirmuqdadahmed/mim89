@@ -647,13 +647,36 @@ function getTodayString() {
 /* ==========================================
    💾 قراءة وكتابة البيانات المحلية
    ========================================== */
+// 🔒 أمان: الطلبات والزبائن ممكن تجي من المينيو الإلكتروني العام (أي واحد
+// بالإنترنت، أو برنامج آلي، يگدر يكتب اسم أو ملاحظة). كانت تنعرض بالشاشة كـ
+// HTML مباشرة، فاسم مثل <img onerror=...> يشغّل كود بجهاز الكاشير أو الأدمن
+// وهو مسجّل دخول. هسه نشيل رموز الـ HTML من كل نص جاي من برّا قبل ما ينعرض.
+const MIM89_EXTERNAL_KEYS = ['sys_completed_orders', 'sys_live_orders', 'sys_customers', 'sys_vip_members',
+                             'sys_employee_requests', 'sys_attendance'];
+function mim89SafeText(v) {
+    return String(v).replace(/[<>`\\]/g, '').replace(/"/g, '״').replace(/'/g, '’');
+}
+function mim89Sanitize(v, depth) {
+    depth = depth || 0;
+    if (depth > 6 || v === null || v === undefined) return v;
+    if (typeof v === 'string') return /[<>"'`\\]/.test(v) ? mim89SafeText(v) : v;
+    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = mim89Sanitize(v[i], depth + 1); return v; }
+    if (typeof v === 'object') { for (const k in v) v[k] = mim89Sanitize(v[k], depth + 1); return v; }
+    return v;
+}
+window.mim89Sanitize = mim89Sanitize;
+
 function getData(key) {
     try {
+        let out;
         // نسخة بالذاكرة المؤقتة (لما localStorage يمتلئ، مثل iPhone مع صور الأصناف)
         if (window.mim89Mem && window.mim89Mem[key] !== undefined)
-            return JSON.parse(window.mim89Mem[key]);
-        const data = localStorage.getItem(key);
-        return data ? JSON.parse(data) : [];
+            out = JSON.parse(window.mim89Mem[key]);
+        else {
+            const data = localStorage.getItem(key);
+            out = data ? JSON.parse(data) : [];
+        }
+        return MIM89_EXTERNAL_KEYS.indexOf(key) >= 0 ? mim89Sanitize(out) : out;
     } catch (e) {
         return [];
     }
@@ -768,8 +791,11 @@ function verifySystemPassword(type, input) {
     if (saved    && entered === String(saved))    return true;
     if (all.admin && entered === String(all.admin)) return true;
 
-    // مفتاح طوارئ (يُعطَّل بعد ضبط الكلمات)
-    if (localStorage.getItem('mim89_disable_recovery') !== '1') {
+    // مفتاح طوارئ: 🔒 كان يشتغل دائماً بأي جهاز ما تأشر بيه "تعطيل"، يعني الرمز
+    // الافتراضي (1234...) يفتح صلاحيات المدير حتى بعد ما غيّرت الرمز. هسه يشتغل
+    // بس إذا ماكو رمز محفوظ أصلاً لهذا النوع ولا رمز مدير.
+    const hasCustom = !!(saved || all.admin);
+    if (!hasCustom && localStorage.getItem('mim89_disable_recovery') !== '1') {
         if (fallback && entered === String(fallback)) return true;
     }
     return false;
@@ -6196,7 +6222,7 @@ function startOnlineOrderWatcher() {
 
             let newOrder = null;
             snap.docs.forEach(d => {
-                if (!seenOnlineOrderIds.has(d.id)) newOrder = d.data();
+                if (!seenOnlineOrderIds.has(d.id)) newOrder = mim89Sanitize(d.data());
             });
             seenOnlineOrderIds = currentIds;
 
@@ -6437,7 +6463,7 @@ function listenForIncomingOrders() {
         db.collection("orders").onSnapshot(snapshot => {
             const list = [];
             snapshot.forEach(doc =>
-                list.push({ ...doc.data(), docId: doc.id, id: doc.data().id || doc.id })
+                list.push(mim89Sanitize({ ...doc.data(), docId: doc.id, id: doc.data().id || doc.id }))
             );
             processOrdersList(list);
         }, () => processOrdersList(getData('sys_live_orders')));
