@@ -805,6 +805,8 @@
     var mimV = sessionStorage.getItem('mim89_force_fresh') ? Date.now() : Math.floor(Date.now() / 600000);
     sessionStorage.removeItem('mim89_force_fresh');
     document.write('<script src="app.js?v=' + mimV + '"><\/script>');
+    // 🟢 ربط طلبي: ينحمّل بعد app.js
+    document.write('<script src="talabi-link.js?v=' + mimV + '"><\/script>');
     // ✨ تحسينات شاشة الكاشير
     document.write('<script src="cashier-plus.js?v=' + mimV + '"><\/script>');
 </script>
