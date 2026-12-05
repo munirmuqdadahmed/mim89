@@ -1,0 +1,58 @@
+/* ==========================================
+   ✨ شكل مودرن للوحة الأدمن - فوق التنسيق الموجود وبنفس ألوان الهوية
+   ========================================== */
+
+/* ---------- رسائل أنيقة ---------- */
+#mimToastHost {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 100001; display: flex; flex-direction: column; gap: 8px;
+    width: min(460px, 92vw); pointer-events: none;
+}
+.mim-toast {
+    pointer-events: auto; position: relative;
+    background: rgba(20, 20, 26, 0.96); color: #fff;
+    border: 1px solid rgba(255,255,255,0.08); border-right: 5px solid #38bdf8;
+    border-radius: 14px; padding: 12px 40px 12px 14px;
+    font-family: Tajawal, sans-serif; font-weight: 800; font-size: 0.92rem; line-height: 1.5;
+    white-space: pre-line; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px); animation: mimToastIn .22s ease-out;
+    transition: opacity .35s, transform .35s;
+}
+.mim-toast-ok   { border-right-color: #10b981; }
+.mim-toast-warn { border-right-color: #f59e0b; }
+.mim-toast-err  { border-right-color: #ef4444; background: rgba(45, 12, 12, 0.97); }
+.mim-toast-out  { opacity: 0; transform: translateY(-8px); }
+.mim-toast-x { position: absolute; top: 8px; left: 10px; background: none; border: none; color: #888; cursor: pointer; }
+@keyframes mimToastIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- القائمة الجانبية ---------- */
+.mim-nav-search { padding: 8px 10px 4px; }
+.mim-nav-search input {
+    width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px;
+    background: #111117; border: 1px solid #24242f; color: #fff;
+    font-family: Tajawal, sans-serif; font-size: 0.85rem;
+}
+.mim-nav-search input:focus { outline: none; border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.2); }
+.mim-modern .sidebar-item { border-radius: 12px; transition: background .12s, transform .08s; }
+.mim-modern .sidebar-item:active { transform: scale(0.98); }
+.mim-modern .sidebar-group-label { letter-spacing: .3px; opacity: .85; }
+
+/* ---------- الرئيسية ---------- */
+.mim-modern .dash-hero {
+    border-radius: 20px;
+    background: radial-gradient(120% 140% at 100% 0%, rgba(255,215,0,0.10), transparent 60%), #111116;
+}
+.mim-modern .home-card {
+    border-radius: 18px;
+    background: linear-gradient(180deg, #14141b, #101015);
+    transition: transform .12s, box-shadow .12s;
+}
+.mim-modern .home-grid .home-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.35); }
+.mim-modern .home-seg { border-radius: 999px; }
+.mim-modern .dash-section-title { font-size: 1rem; }
+
+/* ---------- عام ---------- */
+.mim-modern .gold-btn { border-radius: 12px; }
+.mim-modern input.gold-input, .mim-modern select.gold-input,
+.mim-modern input.gold-input-inline, .mim-modern select.gold-input-inline { border-radius: 10px; }
+.mim-modern .modal-content { border-radius: 20px; }

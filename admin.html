@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="admin-modern.css">
     <style>
         /* ==========================================
            🆕 القائمة الجانبية الجديدة - تصميم كامل بديل
@@ -2478,7 +2479,11 @@
     // لازم نحدّثه بكل ملف يدوياً مع كل رفعة - ولو نسينا ملف، يضل عالق بنسخة
     // قديمة من app.js للأبد من كاش المتصفح. الحل: ختم وقت تلقائي بكل تحميل
     // صفحة يضمن نسخة جديدة 100% دائماً، بدون أي تحديث يدوي مستقبلي أبداً.
-    document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');
+    // ⚡ سرعة: الملف (نص ميگا) ينحفظ بالمتصفح 10 دقايق بدل ما ينزل بكل فتحة،
+    // وزر "يتوفر تحديث" يجبر نسخة جديدة فوراً.
+    var mimV = sessionStorage.getItem('mim89_force_fresh') ? Date.now() : Math.floor(Date.now() / 600000);
+    sessionStorage.removeItem('mim89_force_fresh');
+    document.write('<script src="app.js?v=' + mimV + '"><\/script>');
 </script>
 <script>
 /* ==========================================
@@ -5818,13 +5823,19 @@ function homeAllOrders() {
 
 // تجميع فواتير فترة (من تاريخ إلى تاريخ، شاملة)
 function homeAggregate(orders, from, to) {
-    const r = { count: 0, sales: 0, cash: 0, visa: 0, platform: 0, items: {}, byPlatform: {} };
+    const r = { count: 0, sales: 0, cash: 0, visa: 0, platform: 0, employee: 0, delivery: 0, discount: 0,
+                types: { dine: 0, take: 0, del: 0 }, items: {}, byPlatform: {} };
     orders.forEach(o => {
         const d = o.dateDate;
         if (!d || d < from || d > to) return;
         const amt = cleanPrice(o.totalAmount);
         r.count++;
         r.sales += amt;
+        r.delivery += cleanPrice(o.deliveryFee);
+        r.discount += cleanPrice(o.discount);
+        if (o.orderType === 'توصيل') r.types.del++;
+        else if (o.orderType === 'سفري') r.types.take++;
+        else r.types.dine++;
         const isPlat = isPlatformDeliveryName(o.driverName);
         if (isPlat) {
             const adj = (o.platformAdjustedAmount !== undefined && o.platformAdjustedAmount !== null)
@@ -5834,6 +5845,9 @@ function homeAggregate(orders, from, to) {
             b.count++; b.amount += adj;
         } else if (o.paymentMethod && String(o.paymentMethod).includes('فيزا')) {
             r.visa += amt;
+        } else if (o.employeeAccount) {
+            // 🎯 دقة: فاتورة على حساب موظف مو كاش (كانت تنحسب كاش)
+            r.employee += amt;
         } else {
             r.cash += amt;
         }
@@ -5862,7 +5876,16 @@ function homeDrawerCalc(orders, today) {
     const sal = (getData('sys_salaries') || []).filter(s => s.dateDate === today && !s.external)
         .reduce((s, e) => s + cleanPrice(e.amount), 0);
     const float = (typeof getDrawerOpeningFloat === 'function') ? getDrawerOpeningFloat(today) : 0;
-    return { float: float, cash: cash, exp: exp, sal: sal, net: Math.max(0, float + cash - exp - sal) };
+    // 🎯 دقة: طلبات توصيل كاش لسا السائق ما سلّم فلوسها - مو بالدرج بعد
+    // (نفس حساب تقفيل الشيفت بالكاشير)
+    const street = todayOrders.filter(o =>
+        o.orderType === 'توصيل' && o.driverName && o.driverName !== '-' &&
+        (typeof OPEN_DRIVER_POOL_MARKER === 'undefined' || o.driverName !== OPEN_DRIVER_POOL_MARKER) &&
+        !o.isSettled && !o.employeeAccount && !isPlatformDeliveryName(o.driverName) &&
+        !(o.paymentMethod && String(o.paymentMethod).includes('فيزا')))
+        .reduce((s, o) => s + cleanPrice(o.totalAmount), 0);
+    return { float: float, cash: cash, exp: exp, sal: sal, street: street,
+             net: Math.max(0, float + cash - exp - sal - street) };
 }
 
 function renderAdminHome() {
@@ -5875,8 +5898,17 @@ function renderAdminHome() {
 
     // 1) شارة مبيعات اليوم
     const badge = document.getElementById('liveShiftSalesBadge');
+    // 🆕 مقارنة ويا نفس اليوم من الأسبوع الماضي (أعدل من أمس، لأن الجمعة غير الأحد)
+    const lastWeekDay = homeAddDays(rg.today, -7);
+    const dLastWeek = homeAggregate(orders, lastWeekDay, lastWeekDay);
+    let cmp = '';
+    if (dLastWeek.sales > 0) {
+        const pct = Math.round((dToday.sales - dLastWeek.sales) / dLastWeek.sales * 100);
+        cmp = ' <span style="font-size:0.72rem;font-weight:800;color:' + (pct >= 0 ? '#10b981' : '#ef4444') + ';">' +
+            (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '% عن نفس اليوم الأسبوع الماضي</span>';
+    }
     if (badge) badge.innerHTML = homeFmt(dToday.sales) + ' د.ع' +
-        ' <span style="font-size:0.72rem;color:#aaa;font-weight:normal;">(' + dToday.count + ' فاتورة)</span>';
+        ' <span style="font-size:0.72rem;color:#aaa;font-weight:normal;">(' + dToday.count + ' فاتورة)</span>' + cmp;
 
     // 2) الكاش بالدرج (مخفي افتراضياً)
     const dr = homeDrawerCalc(orders, rg.today);
@@ -5889,7 +5921,8 @@ function renderAdminHome() {
             'المدوّر: <b style="color:#ddd;">' + homeFmt(dr.float) + '</b> &nbsp;+&nbsp; ' +
             'كاش المبيعات: <b style="color:#ddd;">' + homeFmt(dr.cash) + '</b><br>' +
             'ناقص صرفيات: <b style="color:#ef4444;">' + homeFmt(dr.exp) + '</b> &nbsp;−&nbsp; ' +
-            'رواتب وسلف: <b style="color:#ef4444;">' + homeFmt(dr.sal) + '</b><br>' +
+            'رواتب وسلف: <b style="color:#ef4444;">' + homeFmt(dr.sal) + '</b>' +
+            (dr.street > 0 ? ' &nbsp;−&nbsp; مع السائقين (ما وصلت): <b style="color:#f59e0b;">' + homeFmt(dr.street) + '</b>' : '') + '<br>' +
             '<span style="color:#666;">(مبيعات المنصات والفيزا غير محسوبة لأنها مو كاش بالدرج)</span>';
     }
     const eye = document.getElementById('homeEyeBtn');
@@ -5902,7 +5935,13 @@ function renderAdminHome() {
         '<div style="font-size:1.35rem;font-weight:900;color:' + color + ';margin:4px 0;">' + homeFmt(a.sales) + ' <span style="font-size:0.75rem;">د.ع</span></div>' +
         '<div style="font-size:0.74rem;color:#aaa;line-height:1.8;">' +
         a.count + ' فاتورة' + (a.count ? ' • معدل ' + homeFmt(a.sales / a.count) : '') + '<br>' +
-        '<span style="color:#c084fc;">📱 منصات: ' + homeFmt(a.platform) + '</span></div></div>';
+        '💵 كاش ' + homeFmt(a.cash) + ' • 💳 فيزا ' + homeFmt(a.visa) +
+        (a.employee ? ' • 👤 موظفين ' + homeFmt(a.employee) : '') + '<br>' +
+        '<span style="color:#c084fc;">📱 منصات: ' + homeFmt(a.platform) + '</span>' +
+        (a.delivery ? ' • 🛵 أجور توصيل ' + homeFmt(a.delivery) : '') +
+        (a.discount ? ' • 🏷️ خصومات ' + homeFmt(a.discount) : '') + '<br>' +
+        '<span style="color:#888;">🍽️ ' + a.types.dine + ' صالة • 🛍️ ' + a.types.take + ' سفري • 🛵 ' + a.types.del + ' توصيل</span>' +
+        '</div></div>';
     document.getElementById('homePeriods').innerHTML =
         card('☀️ اليوم', '#ffd700', dToday) +
         card('📅 آخر 7 أيام', '#38bdf8', dWeek) +
@@ -6144,7 +6183,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'box-shadow:0 -2px 10px rgba(0,0,0,0.3);cursor:pointer;';
         bar.innerHTML = '🔄 يتوفر تحديث جديد للوحة الأدمن - اضغط هنا للتحديث ' +
             '(تأكد أنك حفظت أي تعديل شغّال عليه أول)';
-        bar.onclick = () => location.reload();
+        bar.onclick = () => { sessionStorage.setItem('mim89_force_fresh', '1'); location.reload(); };
         document.body.appendChild(bar);
     }
 
@@ -6154,5 +6193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 })();
 </script>
+<!-- ✨ تحسينات لوحة الأدمن (بعد كل السكربتات) -->
+<script>document.write('<script src="admin-plus.js?v=' + Math.floor(Date.now() / 600000) + '"><\/script>');</script>
 </body>
 </html>
