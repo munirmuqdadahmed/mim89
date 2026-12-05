@@ -300,7 +300,7 @@
         if (!b) {
             b = document.createElement('button');
             b.id = 'talabiFloatBtn';
-            b.style.cssText = 'position:fixed;left:12px;bottom:60px;z-index:99990;background:#065f46;color:#fff;' +
+            b.style.cssText = 'position:fixed;left:66px;bottom:72px;z-index:99990;background:#065f46;color:#fff;' +
                 'border:2px solid #10b981;border-radius:22px;padding:8px 14px;font-weight:900;cursor:pointer;' +
                 'box-shadow:0 4px 12px rgba(0,0,0,.4);font-size:0.85rem;';
             b.onclick = togglePanel;
@@ -315,7 +315,7 @@
         if (p) { p.remove(); return; }
         const el = document.createElement('div');
         el.id = 'talabiPanel';
-        el.style.cssText = 'position:fixed;left:12px;bottom:105px;z-index:99991;width:min(380px,92vw);max-height:60vh;' +
+        el.style.cssText = 'position:fixed;left:12px;bottom:124px;z-index:99991;width:min(380px,92vw);max-height:60vh;' +
             'overflow:auto;background:#0d0d11;color:#fff;border:2px solid #10b981;border-radius:12px;padding:10px;' +
             'box-shadow:0 6px 20px rgba(0,0,0,.6);direction:rtl;';
         document.body.appendChild(el);
