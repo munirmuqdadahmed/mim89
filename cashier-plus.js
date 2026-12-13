@@ -169,6 +169,9 @@
         det.appendChild(sum);
         a.parentNode.insertBefore(det, a);
         [a, aBox, b, bBox].forEach((el) => det.appendChild(el));
+        // 🎛️ الخصومات + مفتاح الحاسبة + أزرار الأدمن المخصّصة (cashier.html ← #posExtraOptions)
+        const extra = $('posExtraOptions');
+        if (extra) det.appendChild(extra);
         // لو انأشر شي من جوة (مثلاً اختيار منصة يأشر رقم فاتورتها) ينفتح لحاله
         const sync = () => {
             if ($('posLinkToPrevOrder')?.checked || $('posHasPlatformRef')?.checked) det.open = true;
