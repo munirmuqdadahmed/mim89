@@ -180,8 +180,8 @@
                         <button class="menu-tile" data-ui-key="menu.workHours" onclick="openWorkingHoursModal(); toggleBrandMenu();">
                             <i class="fa-solid fa-clock"></i> أوقات الدوام
                         </button>
-                        <button class="menu-tile" data-ui-key="menu.audio" onclick="unlockIpadAudio(); toggleBrandMenu();">
-                            <i class="fa-solid fa-bell"></i> تفعيل التنبيه الصوتي
+                        <button class="menu-tile" data-ui-key="menu.audio" data-ui-local="mim89_sound_off" data-ui-label-on="الصوت: مفعّل 🔔" data-ui-label-off="الصوت: مكتوم 🔕" onclick="toggleAlertSound(); toggleBrandMenu();">
+                            <i class="fa-solid fa-bell"></i> الصوت
                         </button>
                         <button class="menu-tile" data-ui-key="menu.tools" onclick="toggleMaintenanceTools()">
                             <i class="fa-solid fa-screwdriver-wrench"></i> أدوات الفحص <span id="maintArrow">▼</span>
