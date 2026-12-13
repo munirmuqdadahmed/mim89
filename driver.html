@@ -316,10 +316,13 @@ function renderDriverOrders() {
 // بناء بطاقة طلب واحدة - يظهر زر "استلام" لو من الحوض المفتوح، أو زر
 // "استلمت الطلب" العادي لو مستلم أصلاً
 function buildDriverOrderCard(o, isFromPool) {
+    o = Object.assign({}, o, { id: String(o.id).replace(/[^\w\-]/g, '') });
     const itemsText = (o.items || []).map(i => i.name + ' ×' + i.qty).join('، ');
-    const gpsLink = o.gpsLocation && o.gpsLocation.lat
-        ? '<a href="https://www.google.com/maps?q=' + o.gpsLocation.lat + ',' + o.gpsLocation.lng +
-          '" target="_blank" style="color:#10b981;font-weight:900;">🗺️ افتح الموقع بالخريطة</a>'
+    const _lat = o.gpsLocation ? Number(o.gpsLocation.lat) : NaN;
+    const _lng = o.gpsLocation ? Number(o.gpsLocation.lng) : NaN;
+    const gpsLink = (isFinite(_lat) && isFinite(_lng) && Math.abs(_lat) <= 90 && Math.abs(_lng) <= 180)
+        ? '<a href="https://www.google.com/maps?q=' + _lat + ',' + _lng +
+          '" target="_blank" rel="noopener noreferrer" style="color:#10b981;font-weight:900;">🗺️ افتح الموقع بالخريطة</a>'
         : '';
 
     let actionBtn;
@@ -350,7 +353,7 @@ function buildDriverOrderCard(o, isFromPool) {
         '<span style="color:#fbbf24;">' + cleanPrice(o.totalAmount).toLocaleString('ar-IQ') + ' د.ع</span>' +
         '</div>' +
         (o.phone ? '<div class="driver-row"><span>📞 الهاتف:</span>' +
-            '<a href="tel:' + o.phone + '" style="color:#38bdf8;">' + o.phone + '</a></div>' : '') +
+            '<a href="tel:' + String(o.phone).replace(/[^\d+]/g,'') + '" style="color:#38bdf8;">' + o.phone + '</a></div>' : '') +
         (o.area ? '<div class="driver-row"><span>📍 المنطقة:</span><span>' + o.area + '</span></div>' : '') +
         (gpsLink ? '<div class="driver-row"><span>📍 الموقع:</span>' + gpsLink + '</div>' : '') +
         '<div class="driver-row"><span>💳 الدفع:</span><span>' + (o.paymentMethod || 'كاش') + '</span></div>' +

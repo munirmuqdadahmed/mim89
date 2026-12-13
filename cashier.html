@@ -11,6 +11,64 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="cashier-modern.css">
+    <style>
+            :root { --pos-sidebar-w: 370px; --pos-card-min: 128px; --menu-cols: 2; }
+    
+            /* ---------- 1) إصلاح التمرير باللمس ----------
+               - صف الشبكة يُقيَّد صراحةً بارتفاع الشاشة (minmax(0,1fr)) حتى لا
+                 يتمدد على ارتفاع المحتوى فيصبح التمرير مستحيلاً على بعض الأجهزة
+               - شريط التمرير كان 4px فقط (لا يُمسك بالإصبع) → صار عريضاً
+               - touch-action: pan-y صريح على كل منطقة قابلة للتمرير */
+            .pos-container { grid-template-columns: var(--pos-sidebar-w) 1fr; grid-template-rows: minmax(0, 1fr); }
+            .pos-main-content { min-height: 0; touch-action: pan-y; overscroll-behavior: contain; }
+            .cart-scrollable-area, .brand-dropdown, .modal-body { touch-action: pan-y; overscroll-behavior: contain; }
+            body.cashier-body { touch-action: manipulation; }
+            body.cashier-body ::-webkit-scrollbar { width: 14px; height: 14px; }
+            body.cashier-body ::-webkit-scrollbar-thumb { background: #3a3a4a; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+            body.cashier-body ::-webkit-scrollbar-thumb:hover { background-color: var(--gold-primary); }
+            body.cashier-body.uic-thin-scroll ::-webkit-scrollbar { width: 4px; height: 4px; }
+            .products-grid { grid-template-columns: repeat(auto-fill, minmax(var(--pos-card-min), 1fr)); }
+            /* قائمة السلة كانت تتمرر داخل منطقة تتمرر (تمرير متداخل صعب باللمس) →
+               صارت جزءاً من منطقة التمرير الواحدة */
+            #posCartList, .cart-items-list { max-height: none !important; overflow: visible !important; }
+    
+            /* ---------- 2) واجهة السلة المصغّرة ---------- */
+            .uic-opt-label { display: none; }
+            body.uic-show-labels .uic-opt-label { display: block; }
+            .pos-sidebar .toggle-group { margin-bottom: 3px; }
+            .mim-modern .pos-sidebar #posOrderTypeGroup .toggle-btn,.mim-modern .pos-sidebar #posPaymentGroup .toggle-btn{min-height:34px;font-size:.8rem}
+            .uic-slot-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
+            .uic-slot-row:empty { display: none; }
+            .uic-chip { flex: 1; min-height: 32px; background: #0f0f14; border: 1px solid var(--card-border); color: #ddd; border-radius: 8px; cursor: pointer; font-size: 0.74rem; font-weight: 800; padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; touch-action: manipulation; font-family: inherit; }
+            .customer-row { display: flex; gap: 4px; }
+            .customer-row > * { flex: 1; min-width: 0; }
+    
+            
+            .total-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 1rem; font-weight: 900; }
+            .disc-wrap { display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center; }
+            #btnClearDiscountMini { display: none; background: #ef4444; color: #fff; border: none; border-radius: 6px; width: 22px; height: 22px; cursor: pointer; font-size: 0.7rem; line-height: 1; }
+    
+            /* ---------- 3) البردة (القائمة المنسدلة) كبطاقات عملية ---------- */
+            .brand-dropdown { width: min(380px, 94vw); }
+            .brand-dropdown .menu-section-title { cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; user-select: none; }
+            .brand-dropdown .menu-section-title::after { content: '▾'; opacity: .6; }
+            .brand-dropdown .menu-section.collapsed .menu-section-title::after { content: '◂'; }
+            .brand-dropdown .menu-section.collapsed .menu-grid { display: none; }
+            .brand-dropdown .menu-grid { display: grid; grid-template-columns: repeat(var(--menu-cols), 1fr); gap: 6px; padding: 8px; }
+            .brand-dropdown .menu-grid:empty { display: none; }
+            .brand-dropdown .menu-grid button.menu-tile { flex-direction: column; justify-content: center; text-align: center; min-height: 64px; padding: 8px 6px; gap: 5px; font-size: 0.78rem; background: #15151c; border: 1px solid #23232e; border-radius: 11px; width: auto; line-height: 1.25; }
+            .brand-dropdown .menu-grid button.menu-tile:active { background: rgba(245,158,11,.18); }
+            .brand-dropdown .menu-tile i { font-size: 1.25rem; }
+            .brand-dropdown .menu-footer { padding: 6px 8px 8px; border-top: 1px solid #1e1e28; display: grid; gap: 6px; }
+            .brand-dropdown .menu-footer button { border: 1px solid #3a1a1a; border-radius: 10px; justify-content: center; }
+            .uic-header-slot { display: flex; gap: 6px; align-items: center; }
+            .uic-header-slot:empty { display: none; }
+            .uic-hdr-btn { background: #14141a; border: 1px solid #2a2a36; color: #ddd; border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; font-family: inherit; }
+                #btnClearDiscountMini{display:none;background:#ef4444;color:#fff;border:none;border-radius:8px;padding:3px 9px;font-size:.72rem;font-weight:800;cursor:pointer}
+            .mim-more.has-disc>summary::after{content:' 🟢'}
+            #posExtraOptions .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+            #posExtraOptions .opt-grid:empty{display:none}
+        </style>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -62,89 +120,101 @@
     <!-- الهيدر -->
     <header class="pos-header">
         <div class="brand-dropdown-container">
-            <button class="brand-btn" onclick="toggleBrandMenu()">
+            <button class="brand-btn" data-ui-key="header.brand" onclick="toggleBrandMenu()">
                 <i class="fa-solid fa-cash-register"></i> MIM89
                 <i class="fa-solid fa-chevron-down" style="font-size:0.7rem;"></i>
             </button>
             <div id="brandDropdownMenu" class="brand-dropdown">
 
-                <div class="menu-section-title">💰 الصندوق والمال</div>
-                <button onclick="promptDrawerFloat(); toggleBrandMenu();">
-                    <i class="fa-solid fa-coins" style="color:#10b981;"></i> تسجيل المدوّر
-                </button>
-                <button onclick="openExpenseManagerModal(); toggleBrandMenu();">
-                    <i class="fa-solid fa-wallet" style="color:#ef4444;"></i> الصرفيات
-                </button>
-                <button onclick="openSalaryManagerModal(); toggleBrandMenu();">
-                    <i class="fa-solid fa-users" style="color:#10b981;"></i>
-                    الرواتب والسُلف
-                </button>
-                <button onclick="openCashDrawerManually(); toggleBrandMenu();">
-                    <i class="fa-solid fa-box-open" style="color:#fbbf24;"></i>
-                    فتح الدرج
-                </button>
-                <button onclick="openPendingDeliveriesModal(); toggleBrandMenu();">
-                    <i class="fa-solid fa-motorcycle" style="color:#f59e0b;"></i>
-                    ذمة السائقين
-                </button>
-                <button onclick="printStockReport(); toggleBrandMenu();">
-                    <i class="fa-solid fa-boxes-stacked" style="color:#10b981;"></i>
-                    جرد المخزون 📋
-                </button>
-                <button onclick="openShiftReportModal(); toggleBrandMenu();">
-                    <i class="fa-solid fa-lock" style="color:#fbbf24;"></i>
-                    تقفيل الشيفت 🔒
-                </button>
+                <div class="menu-section" data-section="quick">
+                    <div class="menu-section-title" onclick="toggleMenuSection(this)">⚡ الأكثر استخداماً</div>
+                    <div class="menu-grid" data-ui-slot="menu:quick">
+                        <button class="menu-tile" data-ui-key="menu.drawer" onclick="openCashDrawerManually(); toggleBrandMenu();">
+                            <i class="fa-solid fa-box-open" style="color:#fbbf24;"></i> فتح الدرج
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.expenses" onclick="openExpenseManagerModal(); toggleBrandMenu();">
+                            <i class="fa-solid fa-wallet" style="color:#ef4444;"></i> الصرفيات
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.invoices" onclick="openCompletedOrdersModal(); toggleBrandMenu();">
+                            <i class="fa-solid fa-receipt"></i> سجل الفواتير
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.driversDebt" onclick="openPendingDeliveriesModal(); toggleBrandMenu();">
+                            <i class="fa-solid fa-motorcycle" style="color:#f59e0b;"></i> ذمة السائقين
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.discounts" onclick="openOptionsPanel();">
+                            <i class="fa-solid fa-percent" style="color:#c084fc;"></i> الخصومات
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.calcToggle" data-ui-label-calc="الحاسبة: ظاهرة ✅" data-ui-label-nocalc="الحاسبة: مخفية ⛔" onclick="toggleCalcSetting();">
+                            <i class="fa-solid fa-calculator" style="color:#38bdf8;"></i> الحاسبة
+                        </button>
+                    </div>
+                </div>
 
-                <div class="menu-section-title">📊 التقارير</div>
-                <button onclick="openCompletedOrdersModal(); toggleBrandMenu();">
-                    <i class="fa-solid fa-receipt"></i> سجل الفواتير
-                </button>
+                <div class="menu-section" data-section="money">
+                    <div class="menu-section-title" onclick="toggleMenuSection(this)">💰 الصندوق والمال</div>
+                    <div class="menu-grid" data-ui-slot="menu:money">
+                        <button class="menu-tile" data-ui-key="menu.float" onclick="promptDrawerFloat(); toggleBrandMenu();">
+                            <i class="fa-solid fa-coins" style="color:#10b981;"></i> تسجيل المدوّر
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.salaries" onclick="openSalaryManagerModal(); toggleBrandMenu();">
+                            <i class="fa-solid fa-users" style="color:#10b981;"></i> الرواتب والسُلف
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.stock" onclick="printStockReport(); toggleBrandMenu();">
+                            <i class="fa-solid fa-boxes-stacked" style="color:#10b981;"></i> جرد المخزون 📋
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.closeShift" onclick="openShiftReportModal(); toggleBrandMenu();">
+                            <i class="fa-solid fa-lock" style="color:#fbbf24;"></i> تقفيل الشيفت 🔒
+                        </button>
+                    </div>
+                </div>
+
                 <!-- 🔒 "الكشف اليومي" و"جرد الوجبات" أُلغيا من واجهة الكاشير، ومحميان
-                     برمز المالك حتى لو استُدعيا مباشرة. "سجل الفواتير" هنا يُصفَّر
-                     تلقائياً عند كل "تقفيل شيفت" فلا يبقى فيه سجل مبيعات سابق. -->
-
-                <div class="menu-section-title">🍔 المينيو</div>
-                <button onclick="openWorkingHoursModal(); toggleBrandMenu();">
-                    <i class="fa-solid fa-clock"></i> أوقات الدوام
-                </button>
+                     برمز المالك حتى لو استُدعيا مباشرة. "سجل الفواتير" يُصفَّر
+                     تلقائياً عند كل "تقفيل شيفت". -->
                 <!-- 🔒 بطلب الإدارة: "إدارة النفاد" و"الكوبونات" و"ملاحظات المطبخ"
                      أُلغيت من واجهة الكاشير، وأصبحت متاحة فقط من لوحة الأدمن. -->
 
-                <div class="menu-section-title">⚙️ النظام</div>
-                <button onclick="unlockIpadAudio(); toggleBrandMenu();">
-                    <i class="fa-solid fa-bell"></i> تفعيل التنبيه الصوتي
-                </button>
-                <button onclick="toggleMaintenanceTools()">
-                    <i class="fa-solid fa-screwdriver-wrench"></i>
-                    أدوات الفحص
-                    <span id="maintArrow" style="margin-right:auto;">▼</span>
-                </button>
-                <div id="maintenanceTools" style="display:none;background:#060609;">
-                    <button onclick="runCloudDiagnostics(this);toggleBrandMenu();"
-                            style="color:#38bdf8;padding-right:28px;">
-                        <i class="fa-solid fa-stethoscope"></i> فحص السحابة
-                    </button>
-                    <button onclick="resyncTodayOrdersToCloud(this);toggleBrandMenu();"
-                            style="color:#f97316;padding-right:28px;">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> مزامنة فواتير اليوم
-                    </button>
-                    <button onclick="testPrintBridge(this);toggleBrandMenu();"
-                            style="color:#10b981;padding-right:28px;">
-                        <i class="fa-solid fa-print"></i> فحص الجسر
-                    </button>
+                <div class="menu-section collapsed" data-section="system">
+                    <div class="menu-section-title" onclick="toggleMenuSection(this)">⚙️ النظام</div>
+                    <div class="menu-grid" data-ui-slot="menu:system">
+                        <button class="menu-tile" data-ui-key="menu.workHours" onclick="openWorkingHoursModal(); toggleBrandMenu();">
+                            <i class="fa-solid fa-clock"></i> أوقات الدوام
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.audio" onclick="unlockIpadAudio(); toggleBrandMenu();">
+                            <i class="fa-solid fa-bell"></i> تفعيل التنبيه الصوتي
+                        </button>
+                        <button class="menu-tile" data-ui-key="menu.tools" onclick="toggleMaintenanceTools()">
+                            <i class="fa-solid fa-screwdriver-wrench"></i> أدوات الفحص <span id="maintArrow">▼</span>
+                        </button>
+                    </div>
+                    <div id="maintenanceTools" style="display:none;background:#060609;">
+                        <button data-ui-key="menu.tools.cloud" onclick="runCloudDiagnostics(this);toggleBrandMenu();"
+                                style="color:#38bdf8;padding-right:28px;">
+                            <i class="fa-solid fa-stethoscope"></i> فحص السحابة
+                        </button>
+                        <button data-ui-key="menu.tools.resync" onclick="resyncTodayOrdersToCloud(this);toggleBrandMenu();"
+                                style="color:#f97316;padding-right:28px;">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> مزامنة فواتير اليوم
+                        </button>
+                        <button data-ui-key="menu.tools.bridge" onclick="testPrintBridge(this);toggleBrandMenu();"
+                                style="color:#10b981;padding-right:28px;">
+                            <i class="fa-solid fa-print"></i> فحص الجسر
+                        </button>
+                    </div>
                 </div>
 
-                <hr style="border:none;border-top:1px solid #1e1e28;margin:6px 0;">
-                <button onclick="confirmCloseShiftAndLogout()"
-                        style="color:#ef4444;font-weight:900;">
-                    <i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج
-                </button>
+                <div class="menu-footer" data-ui-slot="menu:footer">
+                    <button data-ui-key="menu.logout" onclick="confirmCloseShiftAndLogout()"
+                            style="color:#ef4444;font-weight:900;">
+                        <i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج
+                    </button>
+                </div>
             </div>
         </div>
 
 
         <div style="display:flex;gap:8px;align-items:center;">
+            <div class="uic-header-slot" data-ui-slot="header"></div>
             <div id="offlineStatusBadge" class="offline-status-badge">
                 <i class="fa-solid fa-wifi-slash"></i> أوفلاين
             </div>
@@ -159,12 +229,12 @@
 
         <!-- الشريط الجانبي -->
         <aside class="pos-sidebar">
-            <div class="toggle-group" style="margin-bottom:6px;">
-                <button class="toggle-btn active"
+            <div class="toggle-group" id="cashierTabs" style="margin-bottom:6px;">
+                <button class="toggle-btn active" data-ui-key="tab.direct"
                         onclick="switchCashierTab('tabPosDirect',this)">
                     <i class="fa-solid fa-utensils"></i> بيع مباشر
                 </button>
-                <button class="toggle-btn"
+                <button class="toggle-btn" data-ui-key="tab.online"
                         onclick="switchCashierTab('tabOnlineOrders',this)">
                     <i class="fa-solid fa-phone-volume"></i> الواردة
                     <span id="liveOrdersBadge"
@@ -173,20 +243,22 @@
                 </button>
             </div>
 
+            <div class="uic-slot-row" data-ui-slot="sidebar"></div>
+
             <!-- تبويب البيع المباشر -->
             <div id="tabPosDirect" class="tab-content"
                  style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
                 <div class="pos-cart-box">
-                    <div class="cart-scrollable-area">
+                    <div class="cart-scrollable-area" data-uic-arrows="1">
 
                         <!-- نوع الخدمة -->
-                        <span class="section-label">نوع الخدمة:</span>
+                        <span class="section-label uic-opt-label">نوع الخدمة:</span>
                         <div class="toggle-group" id="posOrderTypeGroup">
-                            <button class="toggle-btn active" data-value="dine_in"
+                            <button class="toggle-btn active" data-value="dine_in" data-ui-key="pos.type.dine"
                                     onclick="selectOrderType(this)">🍽️ صالة</button>
-                            <button class="toggle-btn" data-value="takeaway"
+                            <button class="toggle-btn" data-value="takeaway" data-ui-key="pos.type.takeaway"
                                     onclick="selectOrderType(this)">🛍️ سفري</button>
-                            <button class="toggle-btn" data-value="delivery"
+                            <button class="toggle-btn" data-value="delivery" data-ui-key="pos.type.delivery"
                                     onclick="selectOrderType(this)">🛵 توصيل</button>
                         </div>
 
@@ -276,13 +348,13 @@
                         </div>
 
                         <!-- الدفع -->
-                        <span class="section-label">طريقة الدفع:</span>
+                        <span class="section-label uic-opt-label">طريقة الدفع:</span>
                         <div class="toggle-group" id="posPaymentGroup">
-                            <button class="toggle-btn active" data-value="cash"
+                            <button class="toggle-btn active" data-value="cash" data-ui-key="pos.pay.cash"
                                     onclick="selectPaymentMethod(this)">💵 كاش</button>
-                            <button class="toggle-btn" data-value="visa"
+                            <button class="toggle-btn" data-value="visa" data-ui-key="pos.pay.visa"
                                     onclick="selectPaymentMethod(this)">💳 فيزا</button>
-                            <button class="toggle-btn" data-value="employee"
+                            <button class="toggle-btn" data-value="employee" data-ui-key="pos.pay.employee"
                                     onclick="selectPaymentMethod(this)">👤 حساب موظف</button>
                         </div>
                         <select id="posEmployeeAccountSelect" class="gold-input-inline"
@@ -290,10 +362,10 @@
 
                         <!-- بيانات الزبون -->
                         <div style="position:relative;margin:3px 0;">
+                            <div class="customer-row"><div style="position:relative;">
                             <input type="text" id="posCustName"
                                    class="gold-input-inline"
-                                   style="font-size:0.8rem;padding:6px 28px 6px 6px;
-                                          margin-bottom:4px;"
+                                   style="font-size:0.8rem;padding:6px 24px 6px 6px;"
                                    placeholder="👤 اسم الزبون"
                                    oninput="autoSearchCustomerByPhone(this.value)">
                             <button onclick="document.getElementById('posCustName').value='';
@@ -301,19 +373,19 @@
                                             document.getElementById('custLookupHint').innerHTML='';"
                                     style="position:absolute;left:6px;top:6px;background:none;
                                            border:none;color:#ef4444;font-size:14px;
-                                           cursor:pointer;z-index:5;">✖</button>
+                                           cursor:pointer;z-index:5;">✖</button></div>
                             <input type="tel" id="posCustPhone"
                                    class="gold-input-inline"
                                    style="font-size:0.8rem;text-align:left;
                                           direction:ltr;padding:6px;"
                                    placeholder="📞 رقم الهاتف"
-                                   oninput="lookupCustomerByPhone(this.value)">
+                                   oninput="lookupCustomerByPhone(this.value)"></div>
                             <div style="display:flex;align-items:center;gap:6px;
                                         margin-top:2px;">
                                 <div id="custLookupHint"
                                      style="font-size:0.7rem;flex:1;min-height:14px;">
                                 </div>
-                                <button onclick="quickSaveCallerAsCustomer()"
+                                <button onclick="quickSaveCallerAsCustomer()" data-ui-key="pos.saveCaller"
                                         class="gold-btn btn-sm"
                                         style="width:auto;padding:3px 8px;font-size:0.68rem;
                                                background:#1e1e28;color:#10b981;
@@ -324,6 +396,8 @@
                             <div id="phoneSearchResults" style="display:none;"></div>
                         </div>
 
+                        <!-- ⚙️ خيارات إضافية: تنتقل تلقائياً داخل «➕ خيارات أكثر» (cashier-plus.js) -->
+                        <div id="posExtraOptions">
                         <!-- الخصومات -->
                         <div style="background:#0d0d11;padding:5px 6px;border-radius:7px;
                                     border:1px solid #1e1e28;margin:3px 0;">
@@ -337,40 +411,48 @@
                                 </span>
                             </div>
                             <div style="display:flex;gap:3px;flex-wrap:wrap;">
-                                <button id="btnFreeDiscount" onclick="toggleFreeDiscount()"
+                                <button id="btnFreeDiscount" data-ui-key="disc.free" onclick="toggleFreeDiscount()"
                                         class="gold-btn btn-sm"
                                         style="flex:1;background:#1e1e28;color:#fff;
                                                border:1px solid #333;min-height:28px;
                                                font-size:0.7rem;">
                                     🎉 مجاني
                                 </button>
-                                <button id="btnPercentDiscount" onclick="togglePercentDiscount()"
+                                <button id="btnPercentDiscount" data-ui-key="disc.percent" onclick="togglePercentDiscount()"
                                         class="gold-btn btn-sm"
                                         style="flex:1;background:#1e1e28;color:#fff;
                                                border:1px solid #333;min-height:28px;
                                                font-size:0.7rem;">
                                     🏷️ %خصم
                                 </button>
-                                <button id="btnAmountDiscount" onclick="promptAmountDiscount()"
+                                <button id="btnAmountDiscount" data-ui-key="disc.amount" onclick="promptAmountDiscount()"
                                         class="gold-btn btn-sm"
                                         style="flex:1;background:#1e1e28;color:#fff;
                                                border:1px solid #333;min-height:28px;
                                                font-size:0.7rem;">
                                     💵 مبلغ
                                 </button>
-                                <button id="btnCouponDiscount" onclick="applyCouponAtCashier()"
+                                <button id="btnCouponDiscount" data-ui-key="disc.coupon" onclick="applyCouponAtCashier()"
                                         class="gold-btn btn-sm"
                                         style="flex:1;background:#1e1e28;color:#fff;
                                                border:1px solid #333;min-height:28px;
                                                font-size:0.7rem;">
                                     🏷️ كوبون
                                 </button>
-                                <button id="btnClearDiscountX" onclick="clearAllDiscounts()"
+                                <button id="btnClearDiscountX" data-ui-key="disc.clear" onclick="clearAllDiscounts()"
                                         class="gold-btn btn-sm"
                                         style="background:#ef4444;color:#fff;width:auto;
                                                padding:4px 8px;font-size:0.75rem;
                                                display:none;">✕</button>
                             </div>
+                        </div>
+
+
+                            <label class="opt-switch" style="display:flex;align-items:center;gap:8px;font-size:0.78rem;color:#ddd;cursor:pointer;margin:6px 2px;">
+                                <input type="checkbox" id="optShowCalc" checked onchange="setCalcSetting(this.checked)" style="width:18px;height:18px;accent-color:#f59e0b;">
+                                🧮 إظهار حاسبة النقد قبل الطباعة
+                            </label>
+                            <div class="opt-grid" data-ui-slot="options"></div>
                         </div>
 
                         <!-- السلة -->
@@ -388,11 +470,12 @@
                                     align-items:center;margin-bottom:5px;
                                     font-size:1rem;font-weight:900;">
                             <span>المجموع:</span>
+                            <span class="disc-wrap"><button id="btnClearDiscountMini" type="button" onclick="clearAllDiscounts()" title="إلغاء الخصم">✕ خصم</button></span>
                             <span id="posTotalAmount" style="color:#fbbf24;">0 د.ع</span>
                         </div>
 
                         <!-- زر الطباعة الرئيسي -->
-                        <button onclick="openQuickCashModal()" class="gold-btn"
+                        <button id="btnPrintMain" data-ui-key="pos.print" data-ui-label-calc="حساب وطباعة الفاتورة" data-ui-label-nocalc="طباعة الفاتورة" onclick="openQuickCashModal()" class="gold-btn"
                                 style="width:100%;padding:10px;font-size:0.92rem;
                                        font-weight:900;margin-bottom:4px;
                                        background:linear-gradient(135deg,#f59e0b,#fbbf24);
@@ -401,7 +484,7 @@
                             حساب وطباعة الفاتورة
                         </button>
 
-                        <button onclick="clearPosCart()" class="gold-btn btn-danger"
+                        <button onclick="clearPosCart()" data-ui-key="pos.clearCart" class="gold-btn btn-danger"
                                 style="width:100%;padding:6px;font-size:0.78rem;">
                             🗑️ إلغاء السلة
                         </button>
@@ -428,7 +511,7 @@
         </aside>
 
         <!-- المحتوى الرئيسي - الأصناف -->
-        <main class="pos-main-content">
+        <main class="pos-main-content" data-uic-arrows="1">
             <div style="display:flex;gap:6px;margin-bottom:8px;">
                 <input type="text" id="posSearchInput" class="gold-input-inline"
                        placeholder="🔍 بحث عن وجبة..."
@@ -809,6 +892,110 @@
     document.write('<script src="talabi-link.js?v=' + mimV + '"><\/script>');
     // ✨ تحسينات شاشة الكاشير
     document.write('<script src="cashier-plus.js?v=' + mimV + '"><\/script>');
+    // 🎛️ تخصيص الواجهة (يقرأ إعدادات الأدمن) - بعد كل ما سبق
+    document.write('<script src="ui-config.js?v=' + mimV + '"><\/script>');
+</script>
+<script>
+/* ==========================================
+   🎛️ الواجهة المصغّرة: خيارات أكثر + الحاسبة + البردة
+   ========================================== */
+// قراءة/كتابة إعداد: عبر محرّك الأدمن (ui-config.js) لو موجود، وإلا محلياً بالجهاز
+function uiSetting(name, def) {
+    try { if (window.UIC) return UIC.getSetting(name, def); } catch (_) {}
+    try { const v = localStorage.getItem('ui_' + name); return v === null ? def : JSON.parse(v); } catch (_) { return def; }
+}
+function setUiSetting(name, val) {
+    try { if (window.UIC) { UIC.setSetting(name, val); return; } } catch (_) {}
+    try { localStorage.setItem('ui_' + name, JSON.stringify(val)); } catch (_) {}
+}
+
+// طيّ/فتح قسم من البردة (والحالة تُحفظ بالجهاز)
+function toggleMenuSection(titleEl) {
+    const sec = titleEl.closest('.menu-section');
+    if (!sec) return;
+    sec.classList.toggle('collapsed');
+    try { localStorage.setItem('ui_sec_' + sec.dataset.section, sec.classList.contains('collapsed') ? '1' : '0'); } catch (_) {}
+}
+(function restoreMenuSections() {
+    document.querySelectorAll('.menu-section').forEach(sec => {
+        try {
+            const v = localStorage.getItem('ui_sec_' + sec.dataset.section);
+            if (v === '1') sec.classList.add('collapsed');
+            if (v === '0') sec.classList.remove('collapsed');
+        } catch (_) {}
+    });
+})();
+
+// «➕ خيارات أكثر» (details من cashier-plus.js) - فتح/إغلاق
+function toggleOptionsPanel(force) {
+    const det = document.getElementById('mimMoreOptions');
+    if (!det) return;
+    det.open = (typeof force === 'boolean') ? force : !det.open;
+}
+// من البردة: يفتح تبويب البيع المباشر + خيارات أكثر (الخصومات) ويغلق البردة
+function openOptionsPanel() {
+    const menu = document.getElementById('brandDropdownMenu');
+    if (menu) menu.style.display = 'none';
+    const firstTab = document.querySelector('#cashierTabs .toggle-btn');
+    if (document.getElementById('tabPosDirect')?.style.display === 'none' && firstTab)
+        switchCashierTab('tabPosDirect', firstTab);
+    toggleOptionsPanel(true);
+    document.getElementById('mimMoreOptions')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+// نقطة خضراء على «خيارات أكثر» + زر ✕ صغير بجانب المجموع عند وجود خصم فعّال
+(function watchDiscountBadge() {
+    const badge = document.getElementById('discountStatusBadge');
+    if (!badge || !window.MutationObserver) return;
+    const sync = () => {
+        const on = badge.style.display !== 'none' && badge.textContent.trim() !== '';
+        document.getElementById('mimMoreOptions')?.classList.toggle('has-disc', on);
+        const mini = document.getElementById('btnClearDiscountMini');
+        if (mini) mini.style.display = on ? 'inline-block' : 'none';
+    };
+    new MutationObserver(sync).observe(badge, { attributes: true, childList: true, characterData: true, subtree: true });
+    setInterval(sync, 1200);
+    sync();
+})();
+
+// 🧮 إظهار/إخفاء حاسبة النقد قبل الطباعة
+function syncCalcUI() {
+    const on = uiSetting('showCalculator', true) !== false;
+    const cb = document.getElementById('optShowCalc');
+    if (cb) cb.checked = on;
+    try { if (window.UIC) UIC.applyAll(); } catch (_) {}
+}
+function setCalcSetting(on) { setUiSetting('showCalculator', !!on); syncCalcUI(); }
+function toggleCalcSetting() { setCalcSetting(uiSetting('showCalculator', true) === false); }
+
+// زر الطباعة: لو الحاسبة مخفية → يتحقق من السلة/السائق (نفس فحوصات الأصلية)
+// ثم يطبع مباشرة بالمبلغ المطلوب كاملاً (الباقي = 0)
+(function wrapQuickCash() {
+    const orig = window.openQuickCashModal;
+    if (typeof orig !== 'function') return;
+    window.openQuickCashModal = function () {
+        orig.apply(this, arguments);
+        if (uiSetting('showCalculator', true) !== false) return;
+        const m = document.getElementById('quickCashModal');
+        if (m && m.style.display === 'flex' && typeof window.proceedToPrintAfterCash === 'function') {
+            Promise.resolve(window.proceedToPrintAfterCash()).catch(e => console.error('print', e));
+        }
+    };
+})();
+
+// 🛠️ إصلاح: التبديل بين "بيع مباشر" و"الواردة" كان يزيل تحديد أزرار نوع الخدمة
+// والدفع (لأنها بنفس الصنف .toggle-btn داخل الشريط الجانبي) فيبدو وكأن لا شيء مختار
+// رغم أن الاختيار محفوظ. الآن يمسّ أزرار التبويب فقط.
+function switchCashierTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+    document.querySelectorAll('#cashierTabs .toggle-btn').forEach(b => b.classList.remove('active'));
+    const target = document.getElementById(tabId);
+    if (target) target.style.display = 'flex';
+    if (btn) btn.classList.add('active');
+}
+
+document.addEventListener('DOMContentLoaded', () => { setTimeout(syncCalcUI, 300); });
+
 </script>
 <script>
 /* ==========================================

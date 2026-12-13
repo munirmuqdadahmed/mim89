@@ -77,6 +77,7 @@
         document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');
     </script>
     <script>
+        function escHtml(t) { return String(t == null ? '' : t).replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c])); }
         (async function initVipCard() {
             const content = document.getElementById('content');
             const phone = getCurrentVipPhone();
@@ -146,7 +147,7 @@
 
                     <div class="vip-card">
                         <div class="brand">🌟 MIM89 VIP</div>
-                        <div class="member-name">${member.name}</div>
+                        <div class="member-name">${escHtml(member.name)}</div>
                         <div class="member-since">عضو منذ ${joinDate}</div>
 
                         <div class="points-box">
@@ -233,7 +234,7 @@
                     return `
                         <div class="order-card">
                             <div class="top-row">
-                                <span>#${o.orderNum} — ${o.timestamp || ''}</span>
+                                <span>#${escHtml(o.orderNum)} — ${escHtml(o.timestamp || '')}</span>
                                 <span style="color:#ffd700;font-weight:900;">
                                     ${cleanPrice(o.totalAmount).toLocaleString('ar-IQ')} د.ع
                                 </span>
