@@ -6097,13 +6097,14 @@ async function homeFetchOrdersSince(fromStr) {
             new Promise((_, rej) => setTimeout(() => rej(new Error('sdk-timeout')), 10000))
         ]);
         snap.forEach(d => rows.push(d.data()));
+        rows = rows.filter(r => r && !r.mergedInto);   // 🔗 استبعاد الفواتير الأونلاين المدموجة (منع تكرار المبلغ)
         homeDiag.source = 'SDK';
     } catch (e) {
         console.warn('home: SDK بطيء/فشل، نجرب REST', e);
         homeDiag.source = 'REST';
         rows = await window.restQueryByField('completed_orders', 'dateDate', fromStr, 5000, 'GREATER_THAN_OR_EQUAL');
     }
-    return rows;
+    return rows.filter(r => r && !r.mergedInto);
 }
 
 async function refreshAdminHome(force) {

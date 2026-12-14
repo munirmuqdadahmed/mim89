@@ -666,6 +666,16 @@ function mim89Sanitize(v, depth) {
 }
 window.mim89Sanitize = mim89Sanitize;
 
+// 🔗 فواتير "المينيو الإلكتروني التلقائية" التي دُمجت مع فاتورة الكاشير (منع التكرار):
+// تبقى بالسحابة موسومة mergedInto (لا تُحذف - يمكن التراجع) لكنها لا تُحسب ولا تُعرض
+function mim89MergedIds() {
+    try { return JSON.parse(localStorage.getItem('mim89_merged_ids') || '[]') || []; } catch (_) { return []; }
+}
+function mim89DropMergedOrders(list) {
+    const ids = mim89MergedIds();
+    return list.filter(o => o && !o.mergedInto && !(ids.length && ids.indexOf(String(o.id)) >= 0));
+}
+
 function getData(key) {
     try {
         let out;
@@ -676,6 +686,7 @@ function getData(key) {
             const data = localStorage.getItem(key);
             out = data ? JSON.parse(data) : [];
         }
+        if (key === 'sys_completed_orders' && Array.isArray(out)) out = mim89DropMergedOrders(out);
         return MIM89_EXTERNAL_KEYS.indexOf(key) >= 0 ? mim89Sanitize(out) : out;
     } catch (e) {
         return [];
@@ -3948,6 +3959,59 @@ function executeKitchenPrintOnly() {
 /* ==========================================
    ✅ إتمام الطلب
    ========================================== */
+// 🔗 منع تكرار فاتورة الطلب الأونلاين: المينيو الإلكتروني (توصيل) يسجّل فاتورة تلقائية
+// (ORD_ONLINE_*) لحظة الطلب، ولما الكاشير "ينقل للكاشير" ويطبع تنولد فاتورة ثانية لنفس
+// الطلب فيتضاعف المبلغ وينقص التقفيل. هنا نربط الفاتورة التلقائية بفاتورة الكاشير
+// ونوسمها mergedInto (ما تنحذف - يمكن التراجع) فتختفي من الحسابات والتقفيل والسائقين.
+function mim89MergeAutoOnlineOrder(newOrd) {
+    try {
+        if (!newOrd || !newOrd.webOrderDocId || newOrd.isOnlineAutoOrder) return;
+        const norm = p => String(p || '').replace(/\D/g, '').slice(-10);
+        const ph = norm(newOrd.phone || newOrd.customerPhone);
+        if (ph.length < 9) return;
+        const now = Date.now();
+        const all = getData('sys_completed_orders') || [];
+        const total = cleanPrice(newOrd.totalAmount);
+        const cands = all.filter(o => o && o.isOnlineAutoOrder && !o.isSettled && !o.mergedInto &&
+            String(o.id) !== String(newOrd.id) && norm(o.phone) === ph &&
+            (now - cleanPrice(o.createdTimestamp)) < 8 * 3600 * 1000);
+        if (!cands.length) return;
+        cands.sort((a, b) =>
+            Math.abs(cleanPrice(a.totalAmount) - total) - Math.abs(cleanPrice(b.totalAmount) - total) ||
+            cleanPrice(b.createdTimestamp) - cleanPrice(a.createdTimestamp));
+        const auto = cands[0];
+        const ids = mim89MergedIds();
+        ids.push(String(auto.id));
+        try { localStorage.setItem('mim89_merged_ids', JSON.stringify(ids.slice(-300))); } catch (_) {}
+        const patch = { mergedInto: String(newOrd.id), mergedAt: Date.now() };
+        // لو السائق استلمها من الحوض وهو نفس سائق فاتورة الكاشير ننقل حالتها
+        const carry = {};
+        if (auto.driverName && auto.driverName === newOrd.driverName) {
+            ['driverPickedUp', 'driverPickedUpTs', 'driverDelivered', 'driverDeliveredTs', 'claimedAt']
+                .forEach(k => { if (auto[k] !== undefined) carry[k] = auto[k]; });
+        }
+        if (db) {
+            db.collection('completed_orders').doc(String(auto.id)).set(patch, { merge: true })
+                .catch(err => console.warn('تعذّر وسم الفاتورة التلقائية بالسحابة:', err));
+            if (Object.keys(carry).length)
+                db.collection('completed_orders').doc(String(newOrd.id)).set(carry, { merge: true }).catch(() => {});
+        }
+        if (Object.keys(carry).length) {
+            const local = getData('sys_completed_orders') || [];
+            const me = local.find(o => String(o.id) === String(newOrd.id));
+            if (me) { Object.assign(me, carry); safeLocalSet('sys_completed_orders', JSON.stringify(local)); }
+        }
+        try { logAudit('دمج فاتورة أونلاين تلقائية', { auto: auto.id, into: newOrd.id }); } catch (_) {}
+        const t = document.createElement('div');
+        t.style.cssText = 'position:fixed;bottom:60px;left:50%;transform:translateX(-50%);z-index:99999;' +
+            'background:#0d1a2a;color:#fff;border:1px solid #38bdf8;border-radius:10px;padding:9px 16px;' +
+            'font-weight:800;font-size:0.8rem;';
+        t.textContent = '🔗 دُمج الطلب الأونلاين #' + (auto.orderNum || '') + ' مع هذه الفاتورة - بدون تكرار';
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 5000);
+    } catch (e) { console.warn('mim89MergeAutoOnlineOrder', e); }
+}
+
 function tryFinalizeAndClearOrder(silentMode) {
     if (!activePendingPrintOrder) return;
 
@@ -4011,6 +4075,9 @@ function tryFinalizeAndClearOrder(silentMode) {
     } else {
         addToOrderSyncRetryQueue(orderToSave);
     }
+
+    // 🔗 دمج الفاتورة الأونلاين التلقائية (منع تكرار المبلغ)
+    mim89MergeAutoOnlineOrder(orderToSave);
 
     // 👤 فاتورة على حساب موظف: تنسجل عليه كسلفة (تنخصم من الدرج حتى ما يطلع نقص)
     if (orderToSave.employeeAccount) {
@@ -6188,6 +6255,7 @@ let continuousAlertTimer = null;
 let globalAudioCtx     = null;
 
 function unlockIpadAudio() {
+    if (!mim89SoundOn()) { toggleAlertSound(); return; }   // مكتوم → الزر يشغّله
     try {
         if (!globalAudioCtx)
             globalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -6207,10 +6275,26 @@ document.addEventListener('touchstart', () => {
     if (globalAudioCtx && globalAudioCtx.state === 'suspended') globalAudioCtx.resume();
 }, { once: true });
 
+// 🔕 كتم الصوت لكل جهاز (الـ POS اللي بدون سماعة): يُحفظ بالجهاز ويبقى بعد إعادة التحميل
+function mim89SoundOn() { try { return localStorage.getItem('mim89_sound_off') !== '1'; } catch (_) { return true; } }
+function toggleAlertSound() {
+    const on = !mim89SoundOn();
+    try { localStorage.setItem('mim89_sound_off', on ? '0' : '1'); } catch (_) {}
+    if (!on) stopContinuousAlert();
+    else { try { playSingleBeep(); } catch (_) {} }
+    try { if (window.UIC) UIC.applyAll(); } catch (_) {}
+    alert(on ? '🔔 تم تشغيل صوت التنبيه على هذا الجهاز.' : '🔕 تم كتم صوت التنبيه على هذا الجهاز.');
+}
+
 function startContinuousAlert() {
-    if (continuousAlertTimer) return;
+    if (continuousAlertTimer || !mim89SoundOn()) return;
     playSingleBeep();
-    continuousAlertTimer = setInterval(playSingleBeep, 1500);
+    // 🛠️ كان يصفّر بلا توقف حتى يختفي كل طلب جديد - صار 6 نغمات فقط ثم يهدأ (البانر يبقى ظاهر)
+    let n = 1;
+    continuousAlertTimer = setInterval(() => {
+        if (++n > 6) { stopContinuousAlert(); return; }
+        playSingleBeep();
+    }, 1500);
 }
 
 function stopContinuousAlert() {
@@ -6283,6 +6367,7 @@ function acknowledgeOnlineOrderAlert() {
 }
 
 function playSingleBeep() {
+    if (!mim89SoundOn()) return;
     try {
         if (!globalAudioCtx)
             globalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -6466,7 +6551,11 @@ function listenForIncomingOrders() {
                     'align-items:center;padding:4px 10px;gap:8px;">' +
                     '<span>' + (items.length > 0 ? '🌐' : '📞') +
                     ' <strong>' + name + '</strong> (' + phone + ')' +
-                    (items.length > 0 ? ' — ' + items.length + ' وجبات' : '') + '</span>' +
+                    (items.length > 0 ? ' — ' + items.length + ' وجبات' : '') +
+                    (mim89ArrivalText(lastIncomingOrder, docId)
+                        ? ' <small style="opacity:.9;font-weight:bold;">— وصل: <span dir="ltr" style="unicode-bidi:isolate;">' + mim89ArrivalText(lastIncomingOrder, docId) + '</span></small>' : '') + '</span>' +
+                    '<button class="gold-btn btn-sm" style="background:#333;color:#fff;font-size:0.75rem;white-space:nowrap;" ' +
+                    'onclick="event.stopPropagation();stopContinuousAlert();">🔕 كتم</button>' +
                     '<button class="gold-btn btn-sm" ' +
                     'style="background:#000;color:#fff;font-size:0.75rem;white-space:nowrap;" ' +
                     'onclick="loadIncomingCallToPos(\'' + docId + '\',\'' +
@@ -6625,6 +6714,35 @@ function loadIncomingCallToPos(docId, orderId, phone, name,
     alert('✅ تم نقل طلب ' + name + ' للكاشير!');
 }
 
+// 🕒 وقت وصول الإشعار/الطلب: من الطلب نفسه إن وُجد، وإلا أول مرة شافه الكاشير
+function mim89OrderArrivalMs(ord, key) {
+    const num = v => { const n = Number(v); return isFinite(n) && n > 1e11 ? n : 0; };
+    let ms = num(ord.createdTimestamp) || num(ord.createdAt) || num(ord.timestampMs) || num(ord.timestamp);
+    if (!ms && ord.serverReceivedAt && typeof ord.serverReceivedAt === 'object') {
+        const sec = ord.serverReceivedAt.seconds || ord.serverReceivedAt._seconds;
+        if (sec) ms = sec * 1000;
+    }
+    if (ms) return ms;
+    try {
+        const k = String(key || ord.docId || ord.id || '');
+        if (!k) return 0;
+        const m = JSON.parse(localStorage.getItem('mim89_ping_seen') || '{}') || {};
+        const now = Date.now();
+        if (!m[k]) m[k] = now;
+        Object.keys(m).forEach(x => { if (now - m[x] > 3 * 86400000) delete m[x]; });
+        localStorage.setItem('mim89_ping_seen', JSON.stringify(m));
+        return m[k];
+    } catch (_) { return 0; }
+}
+function mim89ArrivalText(ord, key) {
+    const ms = mim89OrderArrivalMs(ord, key);
+    if (!ms) return '';
+    const d = new Date(ms), p2 = n => String(n).padStart(2, '0');
+    let h = d.getHours(); const ap = h >= 12 ? 'م' : 'ص'; h = h % 12 || 12;
+    // صيغة ثابتة لا تعتمد على لغة الجهاز: 2026/12/15  9:41 م
+    return d.getFullYear() + '/' + p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + '  ' + h + ':' + p2(d.getMinutes()) + ' ' + ap;
+}
+
 function generateOrderCardHTML(ord, docId) {
     const itemsList = Array.isArray(ord.items) ? ord.items
         : (Array.isArray(ord.cart) ? ord.cart : []);
@@ -6669,6 +6787,8 @@ function generateOrderCardHTML(ord, docId) {
         '<div style="margin-top:5px;">' +
         '<strong style="color:#fbbf24;font-size:0.85rem;">👤 ' + rawName +
         ' (' + rawPhone + ')</strong>' +
+        (mim89ArrivalText(ord, docId)
+            ? '<div style="font-size:0.82rem;color:#fbbf24;font-weight:bold;margin-top:2px;">وصل الإشعار: <span dir="ltr" style="unicode-bidi:isolate;">' + mim89ArrivalText(ord, docId) + '</span></div>' : '') +
         (area ? '<div style="font-size:0.78rem;color:#bbb;">📍 ' + area + '</div>' : '') +
         '</div>' +
         '<ul style="padding-right:14px;font-size:0.8rem;color:#fff;margin:6px 0;">' +

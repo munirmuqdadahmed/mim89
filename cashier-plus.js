@@ -147,8 +147,7 @@
         const sales = orders.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
         bar.innerHTML =
             '<span title="طلبات الشيفت">🧾 <b>' + orders.length + '</b> طلب</span>' +
-            '<span title="طلبات توصيل لسا ما تسوّت" class="' + (street.length ? 'hot' : '') + '" data-a="street">🛵 <b>' + street.length + '</b> بالشارع</span>' +
-            (isAdmin ? '<span title="مبيعات الشيفت">💰 <b>' + fmt(sales) + '</b></span>' : '');
+            '<span title="طلبات توصيل لسا ما تسوّت" class="' + (street.length ? 'hot' : '') + '" data-a="street">🛵 <b>' + street.length + '</b> بالشارع</span>';
         const st = bar.querySelector('[data-a="street"]');
         if (st && typeof openPendingDeliveriesModal === 'function') st.onclick = () => openPendingDeliveriesModal();
     }
