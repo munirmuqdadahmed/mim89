@@ -5956,6 +5956,60 @@ function saveChangedServiceType() {
 
 // 🔒 هذا التقرير أصبح متاحاً فقط من لوحة الأدمن (محمي أصلاً برمز دخول الأدمن
 // نفسه)، ولم يعد له أي زر بواجهة الكاشير.
+// 📊 مصدر الفواتير للتقارير: يدمج ما في ذاكرة الجهاز مع نسخة مؤقتة (بالذاكرة العاملة فقط) تُسحب من السحابة
+// السبب: موبايل/جهاز ذاكرته ممتلئة لا يقدر يخزّن الفواتير محلياً فتطلع التقارير صفر. الحاسبة تخزّنها فتشتغل.
+window.mim89OrdersOverlay = window.mim89OrdersOverlay || { rows: [], from: '9999-99-99', ts: 0, busy: null, failed: false };
+function mim89ReportOrders() {
+    const ov = window.mim89OrdersOverlay;
+    const local = getData('sys_completed_orders') || [];
+    if (!ov.rows.length) return local;
+    const stamp = o => cleanPrice(o.lastModified) || cleanPrice(o.createdTimestamp);
+    const byKey = {};
+    ov.rows.concat(local).forEach(o => {
+        if (!o) return;
+        const k = String(o.id || (o.orderNum + '_' + o.createdTimestamp));
+        const prev = byKey[k];
+        if (!prev || stamp(o) > stamp(prev) || (stamp(o) === stamp(prev) && o.isSettled && !prev.isSettled)) byKey[k] = o;
+    });
+    return mim89DropMergedOrders(Object.values(byKey));
+}
+// يسحب فواتير من التاريخ المحدد فصاعداً من السحابة (بالذاكرة العاملة). يرجع true لو نجح.
+async function mim89HydrateOrders(fromStr) {
+    const ov = window.mim89OrdersOverlay;
+    if (typeof db === 'undefined' || !db) return false;
+    if (ov.busy) { try { await ov.busy; } catch (_) {} }
+    if (ov.ts && Date.now() - ov.ts < 120000 && fromStr >= ov.from) return true;
+    ov.busy = (async () => {
+        let rows = [];
+        try {
+            const snap = await Promise.race([
+                db.collection('completed_orders').where('dateDate', '>=', fromStr).limit(3000).get({ source: 'server' }),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('sdk-timeout')), 10000))
+            ]);
+            snap.forEach(d => rows.push(d.data()));
+        } catch (e) {
+            rows = await window.restQueryByField('completed_orders', 'dateDate', fromStr, 3000, 'GREATER_THAN_OR_EQUAL');
+        }
+        ov.rows = rows.filter(r => r && !r.mergedInto);
+        ov.from = fromStr < ov.from ? fromStr : ov.from;
+        ov.ts = Date.now();
+        ov.failed = false;
+        return true;
+    })();
+    try { return await ov.busy; }
+    catch (e) { console.warn('تعذّر سحب فواتير التقارير من السحابة:', e); ov.failed = true; return false; }
+    finally { ov.busy = null; }
+}
+// يضمن وجود بيانات اليوم المطلوب (وآخر 8 أيام) ثم يعيد الرسم
+function mim89EnsureReportData(targetDate, rerender) {
+    const back = new Date(); back.setDate(back.getDate() - 8);
+    const d8 = back.toISOString().split('T')[0];
+    const from = (targetDate && targetDate < d8) ? targetDate : d8;
+    const ov = window.mim89OrdersOverlay;
+    if (ov.ts && Date.now() - ov.ts < 120000 && from >= ov.from) return;
+    mim89HydrateOrders(from).then(ok => { if (ok && typeof rerender === 'function') rerender(); });
+}
+
 function openDailyReportModal() {
     const dateInput = document.getElementById('reportDateInput');
     if (dateInput) {
@@ -5966,7 +6020,8 @@ function openDailyReportModal() {
 }
 
 function renderDailyReport(targetDate) {
-    const completed = (getData('sys_completed_orders')||[])
+    mim89EnsureReportData(targetDate, () => renderDailyReport(targetDate));
+    const completed = mim89ReportOrders()
         .filter(o => o.dateDate === targetDate);
     const expenses  = (getData('sys_expenses')||[])
         .filter(e => e.dateDate === targetDate);
@@ -6064,16 +6119,22 @@ function getItemCategoryIdByName(itemName) {
 }
 
 function renderItemsReport(targetDate) {
+    mim89EnsureReportData(targetDate, () => renderItemsReport(targetDate));
     const shiftOnly   = document.getElementById('itemsReportShiftOnly')?.checked;
     const categoryId  = document.getElementById('itemsReportCategoryFilter')?.value || '';
     let completed;
     let labelPrefix;
 
     if (shiftOnly) {
-        completed = getShiftOrders();
+        const startTs = getShiftStartTs();
+        completed = mim89ReportOrders().filter(o => {
+            const ts = cleanPrice(o.createdTimestamp);
+            if (!ts) return o.dateDate >= getBusinessDayString(new Date(startTs));
+            return ts >= startTs;
+        });
         labelPrefix = '🕐 هذا الشيفت الحالي';
     } else {
-        completed = (getData('sys_completed_orders')||[]).filter(o => o.dateDate === targetDate);
+        completed = mim89ReportOrders().filter(o => o.dateDate === targetDate);
         labelPrefix = 'جرد يوم: ' + targetDate;
     }
 
@@ -6145,7 +6206,7 @@ function render7DaysComparison(categoryId) {
     const box = document.getElementById('last7DaysComparison');
     if (!box) return;
 
-    const allOrders = getData('sys_completed_orders') || [];
+    const allOrders = mim89ReportOrders();
     const days = [];
     for (let i = 0; i < 7; i++) {
         const d = new Date();
@@ -6180,7 +6241,7 @@ function render7DaysComparison(categoryId) {
 
 function exportItemsReportPDFAndWhatsApp() {
     const targetDate = document.getElementById('itemsReportDateInput')?.value || getTodayString();
-    const completed  = (getData('sys_completed_orders')||[]).filter(o => o.dateDate === targetDate);
+    const completed  = mim89ReportOrders().filter(o => o.dateDate === targetDate);
     const itemsMap   = {};
     let   grandQty   = 0;
 
