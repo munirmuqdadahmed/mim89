@@ -93,14 +93,85 @@
         const nav = document.querySelector('.admin-sidebar .sidebar-nav');
         if (!nav) return;
         const n = norm(q);
-        const sys = $('sidebarSystemGroup');
-        if (n && sys) sys.style.display = 'block';
+        nav.classList.toggle('sb-searching', !!n);
         nav.querySelectorAll('.sidebar-item').forEach((b) => {
             const hay = norm(b.textContent + ' ' + (ALIASES[tabIdOf(b)] || ''));
             b.style.display = !n || n.split(/\s+/).every((w) => hay.includes(w)) ? '' : 'none';
         });
-        nav.querySelectorAll('.sidebar-group-label').forEach((l) => { l.style.display = n ? 'none' : ''; });
-        if (!n && sys) sys.style.display = 'none';
+        // أثناء البحث: نخفي المجموعات الفارغة ونفتح الباقية
+        nav.querySelectorAll('.sb-group').forEach((g) => {
+            const any = [...g.querySelectorAll('.sidebar-item')].some((b) => b.style.display !== 'none');
+            g.style.display = !n || any ? '' : 'none';
+        });
+    }
+
+    /* ---------- مجموعات القائمة القابلة للطي ---------- */
+    const SB_LS = 'mim89_sb_groups';
+    function sbState() { try { return JSON.parse(localStorage.getItem(SB_LS) || '{}') || {}; } catch (_) { return {}; } }
+    function sbSave(k, open) { try { const m = sbState(); m[k] = open ? 1 : 0; localStorage.setItem(SB_LS, JSON.stringify(m)); } catch (_) {} }
+    function sbSet(g, open, remember) {
+        g.classList.toggle('sb-open', open);
+        const h = g.querySelector('.sb-head'); if (h) h.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (remember) sbSave(g.getAttribute('data-sb'), open);
+    }
+    window.mimSbToggle = (g) => sbSet(g, !g.classList.contains('sb-open'), true);
+    function initGroups() {
+        const nav = document.querySelector('.admin-sidebar .sidebar-nav');
+        if (!nav || nav.getAttribute('data-sb-init')) return;
+        nav.setAttribute('data-sb-init', '1');
+        const st = sbState();
+        nav.querySelectorAll('.sb-group').forEach((g) => {
+            const k = g.getAttribute('data-sb');
+            if (k in st) sbSet(g, !!st[k], false);
+        });
+        nav.addEventListener('click', (e) => {
+            const h = e.target.closest('.sb-head');
+            if (h && nav.contains(h)) window.mimSbToggle(h.closest('.sb-group'));
+        });
+    }
+    function openGroupOf(btn) {
+        const g = btn && btn.closest ? btn.closest('.sb-group') : null;
+        if (g && !g.classList.contains('sb-open')) sbSet(g, true, false);
+    }
+
+    /* ---------- مؤشر المزامنة ---------- */
+    function ago(ms) {
+        const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+        if (s < 60) return 'قبل ' + s + ' ث';
+        if (s < 3600) return 'قبل ' + Math.round(s / 60) + ' د';
+        return 'قبل ' + Math.round(s / 3600) + ' س';
+    }
+    function updateSyncChip() {
+        const c = $('mimSyncChip'); if (!c) return;
+        const last = Number(localStorage.getItem('mim89_last_pull') || 0);
+        let cls = 'ok', txt;
+        if (!navigator.onLine) { cls = 'bad'; txt = '🔴 بدون إنترنت'; }
+        else if (!last) { cls = 'warn'; txt = '🟡 لم تتم مزامنة بعد — اضغط'; }
+        else {
+            const age = Date.now() - last;
+            cls = age < 5 * 60e3 ? 'ok' : age < 20 * 60e3 ? 'warn' : 'bad';
+            txt = (cls === 'ok' ? '🟢' : cls === 'warn' ? '🟡' : '🔴') + ' آخر مزامنة ' + ago(last);
+        }
+        c.className = 'mim-sync-chip mim-sync-' + cls;
+        c.textContent = txt;
+    }
+    function bindSyncChip() {
+        const c = $('mimSyncChip'); if (!c || c.getAttribute('data-bound')) return;
+        c.setAttribute('data-bound', '1');
+        c.addEventListener('click', async () => {
+            if (typeof window.pullLatestFromCloud !== 'function') return;
+            c.textContent = '⏳ جاري المزامنة…';
+            try {
+                const r = await window.pullLatestFromCloud();
+                if (typeof window.refreshActiveUI === 'function' && r && r.changed) window.refreshActiveUI(true);
+                window.mimToast && window.mimToast(r && r.ok ? '✅ تمت المزامنة مع السحابة' + (r.changed ? ' (وصلت تحديثات جديدة)' : ' (لا جديد)') : '⚠️ تعذّرت المزامنة، تحقق من الإنترنت');
+            } catch (_) { window.mimToast && window.mimToast('⚠️ تعذّرت المزامنة'); }
+            updateSyncChip();
+        });
+        updateSyncChip();
+        setInterval(updateSyncChip, 15000);
+        window.addEventListener('online', updateSyncChip);
+        window.addEventListener('offline', updateSyncChip);
     }
     document.addEventListener('keydown', (e) => {
         const app = $('adminMainApp');
@@ -125,6 +196,7 @@
             try {
                 localStorage.setItem(TAB_LS, tabId);
                 const b = btn || [...document.querySelectorAll('.admin-sidebar .sidebar-item')].find((x) => tabIdOf(x) === tabId);
+                openGroupOf(b);
                 const badge = document.querySelector('.admin-mobile-topbar .brand-badge');
                 if (badge) badge.textContent = titleFor(b) || 'MIM89 ADMIN';
                 document.title = (titleFor(b) ? titleFor(b) + ' • ' : '') + 'MIM89 ADMIN';
@@ -137,7 +209,7 @@
         if (!id || id === 'tabDashboardHome' || !$(id)) return;
         const btn = [...document.querySelectorAll('.admin-sidebar .sidebar-item')].find((x) => tabIdOf(x) === id);
         if (!btn) return;
-        if (btn.closest('#sidebarSystemGroup')) $('sidebarSystemGroup').style.display = 'block';
+        openGroupOf(btn);
         window.switchAdminTab(id, btn);
     }
     if (typeof window.loadAdminTabsData === 'function') {
@@ -152,6 +224,8 @@
     function start() {
         document.body.classList.add('mim-modern');
         buildSearch();
+        initGroups();
+        bindSyncChip();
         const brand = document.querySelector('.admin-sidebar .brand-badge');
         if (brand) brand.textContent = 'MIM89 ADMIN';
     }
