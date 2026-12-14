@@ -6553,7 +6553,7 @@ function listenForIncomingOrders() {
                     ' <strong>' + name + '</strong> (' + phone + ')' +
                     (items.length > 0 ? ' — ' + items.length + ' وجبات' : '') +
                     (mim89ArrivalText(lastIncomingOrder, docId)
-                        ? ' <small style="opacity:.8;">🕒 ' + mim89ArrivalText(lastIncomingOrder, docId) + '</small>' : '') + '</span>' +
+                        ? ' <small style="opacity:.9;font-weight:bold;">— وصل: <span dir="ltr" style="unicode-bidi:isolate;">' + mim89ArrivalText(lastIncomingOrder, docId) + '</span></small>' : '') + '</span>' +
                     '<button class="gold-btn btn-sm" style="background:#333;color:#fff;font-size:0.75rem;white-space:nowrap;" ' +
                     'onclick="event.stopPropagation();stopContinuousAlert();">🔕 كتم</button>' +
                     '<button class="gold-btn btn-sm" ' +
@@ -6737,9 +6737,10 @@ function mim89OrderArrivalMs(ord, key) {
 function mim89ArrivalText(ord, key) {
     const ms = mim89OrderArrivalMs(ord, key);
     if (!ms) return '';
-    const d = new Date(ms);
-    return d.toLocaleDateString('ar-IQ', { year: 'numeric', month: '2-digit', day: '2-digit' }) + ' — ' +
-        d.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+    const d = new Date(ms), p2 = n => String(n).padStart(2, '0');
+    let h = d.getHours(); const ap = h >= 12 ? 'م' : 'ص'; h = h % 12 || 12;
+    // صيغة ثابتة لا تعتمد على لغة الجهاز: 2026/12/15  9:41 م
+    return d.getFullYear() + '/' + p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + '  ' + h + ':' + p2(d.getMinutes()) + ' ' + ap;
 }
 
 function generateOrderCardHTML(ord, docId) {
@@ -6787,7 +6788,7 @@ function generateOrderCardHTML(ord, docId) {
         '<strong style="color:#fbbf24;font-size:0.85rem;">👤 ' + rawName +
         ' (' + rawPhone + ')</strong>' +
         (mim89ArrivalText(ord, docId)
-            ? '<div style="font-size:0.74rem;color:#9ca3af;">🕒 وصل: ' + mim89ArrivalText(ord, docId) + '</div>' : '') +
+            ? '<div style="font-size:0.82rem;color:#fbbf24;font-weight:bold;margin-top:2px;">وصل الإشعار: <span dir="ltr" style="unicode-bidi:isolate;">' + mim89ArrivalText(ord, docId) + '</span></div>' : '') +
         (area ? '<div style="font-size:0.78rem;color:#bbb;">📍 ' + area + '</div>' : '') +
         '</div>' +
         '<ul style="padding-right:14px;font-size:0.8rem;color:#fff;margin:6px 0;">' +

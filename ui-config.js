@@ -96,7 +96,7 @@ function showNote(title, text) {
 /* ━━ 2. الإعدادات ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 const DEF_SETTINGS = {
     showCalculator: true,      // حاسبة النقد قبل الطباعة
-    scrollArrows: true,        // أسهم ▲▼ على الشاشة
+    scrollArrows: false,       // أسهم ▲▼ على الشاشة (مغلقة افتراضياً: اللمس يعمل بالسحب)
     dragScroll: true,          // التمرير بسحب الشاشة
     wideScrollbar: true,       // شريط تمرير عريض
     showSectionLabels: false,  // عنوانا «نوع الخدمة» و«طريقة الدفع»
@@ -541,7 +541,7 @@ function initArrows() {
 function updateArrows() {
     ARROWS.forEach(a => {
         const r = a.sc.getBoundingClientRect();
-        const vis = getSetting('scrollArrows', true) !== false && !SAFE &&
+        const vis = getSetting('scrollArrows', false) === true && !SAFE &&
             r.width > 0 && r.height > 0 && a.sc.scrollHeight > a.sc.clientHeight + 6 && a.sc.offsetParent !== null;
         a.box.style.display = vis ? 'flex' : 'none';
         if (!vis) return;
