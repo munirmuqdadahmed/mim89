@@ -56,3 +56,33 @@
 .mim-modern input.gold-input, .mim-modern select.gold-input,
 .mim-modern input.gold-input-inline, .mim-modern select.gold-input-inline { border-radius: 10px; }
 .mim-modern .modal-content { border-radius: 20px; }
+
+/* ---------- القائمة الجانبية: مجموعات قابلة للطي ---------- */
+.sb-group { margin-top: 4px; border-radius: 12px; }
+.sb-head {
+    display: flex; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box;
+    margin: 0 !important; padding: 10px 10px; background: transparent; border: none; border-radius: 10px;
+    color: #9aa0ad; font-family: inherit; font-size: .8rem !important; font-weight: 900; cursor: pointer;
+    text-transform: none !important; letter-spacing: 0 !important; opacity: 1 !important; text-align: right;
+}
+.sb-head:hover { background: #14141b; color: #ddd; }
+.sb-arrow { transition: transform .15s; font-size: .85rem; }
+.sb-open > .sb-head { color: #fbbf24; }
+.sb-open > .sb-head .sb-arrow { transform: rotate(-90deg); }
+.sb-body { display: none; padding: 0 0 4px; border-right: 2px solid #23232d; margin-right: 10px; }
+.sb-open > .sb-body, .sidebar-nav.sb-searching .sb-body { display: block; }
+.sidebar-nav.sb-searching .sb-head { display: none; }
+.sb-body .sidebar-item { padding: 9px 10px; }
+.sb-action { opacity: .85; font-size: .78rem !important; }
+.sb-action::after { content: '↗'; margin-right: auto; opacity: .5; font-size: .7rem; }
+.sidebar-item { min-height: 40px; }
+
+/* مؤشر المزامنة */
+.mim-sync-chip {
+    margin-top: 8px; width: 100%; box-sizing: border-box; padding: 7px 8px; border-radius: 999px;
+    border: 1px solid #2a2a35; background: #101016; color: #cbd5e1; font-family: inherit;
+    font-size: .72rem; font-weight: 800; cursor: pointer;
+}
+.mim-sync-ok { border-color: rgba(16,185,129,.5); color: #6ee7b7; }
+.mim-sync-warn { border-color: rgba(245,158,11,.55); color: #fcd34d; }
+.mim-sync-bad { border-color: rgba(239,68,68,.6); color: #fca5a5; }

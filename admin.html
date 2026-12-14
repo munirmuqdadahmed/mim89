@@ -169,91 +169,99 @@
     <aside class="admin-sidebar" id="adminSidebar">
         <div class="sidebar-brand">
             <span class="brand-badge">MIM89 ADMIN v34.0</span>
+            <button type="button" id="mimSyncChip" data-ui-skip="1" class="mim-sync-chip" title="اضغط لمزامنة الآن">⏳ جاري الفحص…</button>
         </div>
 
         <nav class="sidebar-nav">
             <button class="sidebar-item active" onclick="switchAdminTab('tabDashboardHome',this)">
                 <i class="fa-solid fa-house"></i> الرئيسية
             </button>
-
-            <div class="sidebar-group-label">💰 المبيعات</div>
-            <button class="sidebar-item" onclick="switchAdminTab('tabDailyOpsControl',this)">
-                <i class="fa-solid fa-list-check"></i> العمليات اليومية
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabInvoiceManager',this)">
-                <i class="fa-solid fa-magnifying-glass-dollar"></i> 🧾 إدارة الفواتير
-            </button>
-
-            <div class="sidebar-group-label">🍔 المينيو</div>
-            <button class="sidebar-item" onclick="switchAdminTab('tabMenuControl',this)">
-                <i class="fa-solid fa-utensils"></i> الأصناف
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabCategoriesControl',this)">
-                <i class="fa-solid fa-layer-group"></i> الأقسام
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabComboDealsControl',this)">
-                <i class="fa-solid fa-gift"></i> عروض وبوكسات
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabAnnouncementControl',this)">
-                <i class="fa-solid fa-bullhorn"></i> إعلان وأسعار المينيو
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabAreasControl',this)">
-                <i class="fa-solid fa-map-location-dot"></i> المناطق
-            </button>
-
-            <div class="sidebar-group-label">👥 الزبائن والفريق</div>
-            <button class="sidebar-item" onclick="switchAdminTab('tabCustomersControl',this)">
-                <i class="fa-solid fa-address-book"></i> الزبائن
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabDriversControl',this)">
-                <i class="fa-solid fa-motorcycle"></i> الدليفري
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabCashiersControl',this)">
-                <i class="fa-solid fa-users"></i> الكاشيرية
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabEmployeesControl',this)">
-                <i class="fa-solid fa-user-tie"></i> الموظفين
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabVipControl',this)">
-                <i class="fa-solid fa-star"></i> أعضاء VIP
-            </button>
-
-            <div class="sidebar-group-label">🖨️ الفاتورة والطباعة</div>
-            <button class="sidebar-item" onclick="switchAdminTab('tabInvoiceDesignControl',this)">
-                <i class="fa-solid fa-receipt"></i> تصميم الفاتورة
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabPrintersControl',this)">
-                <i class="fa-solid fa-print"></i> الطابعات
-            </button>
-
-            <div class="sidebar-group-label">🖨️ طباعة المينيو</div>
-            <button class="sidebar-item" onclick="printPaperMenu()"><i class="fa-solid fa-print"></i> مينيو ورقي</button>
-            <button class="sidebar-item" onclick="downloadPaperMenuPDF(this)"><i class="fa-solid fa-file-pdf"></i> مينيو ورقي PDF</button>
-            <button class="sidebar-item" onclick="openDeliveryMenuEditor()"><i class="fa-solid fa-motorcycle"></i> مينيو التوصيل</button>
-            <button class="sidebar-item" onclick="printSmartMenu()"><i class="fa-solid fa-brain"></i> المينيو الذكي</button>
-            <button class="sidebar-item" onclick="downloadSmartMenuPDF(this)"><i class="fa-solid fa-file-pdf"></i> المينيو الذكي PDF</button>
-
-            <div class="sidebar-group-label">🔧 فحص النظام</div>
-            <button class="sidebar-item" onclick="runCloudDiagnostics(this)"><i class="fa-solid fa-stethoscope"></i> فحص السحابة</button>
-            <button class="sidebar-item" onclick="repairCloudSync(this)"><i class="fa-solid fa-wrench"></i> إصلاح المزامنة</button>
-
-            <div class="sidebar-group-label sidebar-toggle-group" onclick="toggleSidebarSystemGroup()">
-                ⚙️ النظام والحماية <span id="sidebarSystemArrow">◂</span>
-            </div>
-            <div id="sidebarSystemGroup" style="display:none;">
-            <button class="sidebar-item" onclick="switchAdminTab('tabSecurityControl',this)">
-                <i class="fa-solid fa-shield-halved"></i> الحماية
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabAuditControl',this)">
-                <i class="fa-solid fa-magnifying-glass"></i> التدقيق
-            </button>
-            <button class="sidebar-item" onclick="switchAdminTab('tabBackupControl',this)">
-                <i class="fa-solid fa-cloud-arrow-down"></i> النسخ الاحتياطي
-            </button>
-            <button class="sidebar-item" data-ui-key="admin.uiCustomizer" onclick="switchAdminTab('tabUiCustomizer',this); if(window.UIC) UIC.renderAdmin('uicAdminRoot');">
-                <i class="fa-solid fa-sliders"></i> 🎛️ تخصيص الواجهة
-            </button>
-            </div>
+            <section class="sb-group sb-open" data-sb="sales">
+                <button type="button" class="sidebar-group-label sb-head" aria-expanded="true"><span>💰 المبيعات والتقارير</span><span class="sb-arrow">◂</span></button>
+                <div class="sb-body">
+                <button class="sidebar-item" onclick="switchAdminTab('tabDailyOpsControl',this)">
+                    <i class="fa-solid fa-list-check"></i> العمليات اليومية والتقفيل
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabInvoiceManager',this)">
+                    <i class="fa-solid fa-magnifying-glass-dollar"></i> إدارة الفواتير
+                </button>
+                </div>
+            </section>
+            <section class="sb-group sb-open" data-sb="menu">
+                <button type="button" class="sidebar-group-label sb-head" aria-expanded="true"><span>🍔 المينيو والأسعار</span><span class="sb-arrow">◂</span></button>
+                <div class="sb-body">
+                <button class="sidebar-item" onclick="switchAdminTab('tabMenuControl',this)">
+                    <i class="fa-solid fa-utensils"></i> الأصناف والأسعار
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabCategoriesControl',this)">
+                    <i class="fa-solid fa-layer-group"></i> الأقسام
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabComboDealsControl',this)">
+                    <i class="fa-solid fa-gift"></i> عروض وبوكسات
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabAnnouncementControl',this)">
+                    <i class="fa-solid fa-bullhorn"></i> إعلان وأسعار المينيو
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabAreasControl',this)">
+                    <i class="fa-solid fa-map-location-dot"></i> المناطق وأجور التوصيل
+                </button>
+                </div>
+            </section>
+            <section class="sb-group" data-sb="team">
+                <button type="button" class="sidebar-group-label sb-head" aria-expanded="false"><span>👥 الزبائن والفريق</span><span class="sb-arrow">◂</span></button>
+                <div class="sb-body">
+                <button class="sidebar-item" onclick="switchAdminTab('tabCustomersControl',this)">
+                    <i class="fa-solid fa-address-book"></i> الزبائن
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabVipControl',this)">
+                    <i class="fa-solid fa-star"></i> أعضاء VIP
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabDriversControl',this)">
+                    <i class="fa-solid fa-motorcycle"></i> الدليفري (السواق)
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabCashiersControl',this)">
+                    <i class="fa-solid fa-users"></i> الكاشيرية
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabEmployeesControl',this)">
+                    <i class="fa-solid fa-user-tie"></i> الموظفين
+                </button>
+                </div>
+            </section>
+            <section class="sb-group" data-sb="print">
+                <button type="button" class="sidebar-group-label sb-head" aria-expanded="false"><span>🖨️ الطباعة والمينيو الورقي</span><span class="sb-arrow">◂</span></button>
+                <div class="sb-body">
+                <button class="sidebar-item" onclick="switchAdminTab('tabInvoiceDesignControl',this)">
+                    <i class="fa-solid fa-receipt"></i> تصميم الفاتورة
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabPrintersControl',this)">
+                    <i class="fa-solid fa-print"></i> الطابعات
+                </button>
+                <button class="sidebar-item sb-action" onclick="printPaperMenu()"><i class="fa-solid fa-print"></i> طباعة مينيو ورقي</button>
+                <button class="sidebar-item sb-action" onclick="downloadPaperMenuPDF(this)"><i class="fa-solid fa-file-pdf"></i> مينيو ورقي PDF</button>
+                <button class="sidebar-item sb-action" onclick="openDeliveryMenuEditor()"><i class="fa-solid fa-motorcycle"></i> مينيو التوصيل</button>
+                <button class="sidebar-item sb-action" onclick="printSmartMenu()"><i class="fa-solid fa-brain"></i> المينيو الذكي</button>
+                <button class="sidebar-item sb-action" onclick="downloadSmartMenuPDF(this)"><i class="fa-solid fa-file-pdf"></i> المينيو الذكي PDF</button>
+                </div>
+            </section>
+            <section class="sb-group" data-sb="system">
+                <button type="button" class="sidebar-group-label sb-head" aria-expanded="false"><span>⚙️ النظام والحماية</span><span class="sb-arrow">◂</span></button>
+                <div class="sb-body" id="sidebarSystemGroup">
+                <button class="sidebar-item" data-ui-key="admin.uiCustomizer" onclick="switchAdminTab('tabUiCustomizer',this); if(window.UIC) UIC.renderAdmin('uicAdminRoot');">
+                    <i class="fa-solid fa-sliders"></i> 🎛️ تخصيص الواجهة
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabSecurityControl',this)">
+                    <i class="fa-solid fa-shield-halved"></i> الحماية
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabAuditControl',this)">
+                    <i class="fa-solid fa-magnifying-glass"></i> سجل التدقيق
+                </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabBackupControl',this)">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> النسخ الاحتياطي
+                </button>
+                <button class="sidebar-item sb-action" onclick="runCloudDiagnostics(this)"><i class="fa-solid fa-stethoscope"></i> فحص السحابة</button>
+                <button class="sidebar-item sb-action" onclick="repairCloudSync(this)"><i class="fa-solid fa-wrench"></i> إصلاح المزامنة</button>
+                </div>
+            </section>
         </nav>
 
         <button class="sidebar-lock-btn" onclick="location.reload()">
@@ -2585,12 +2593,9 @@ function toggleAdminSidebar() {
 }
 
 function toggleSidebarSystemGroup() {
-    const g = document.getElementById('sidebarSystemGroup');
-    const ar = document.getElementById('sidebarSystemArrow');
-    if (!g) return;
-    const open = g.style.display === 'none';
-    g.style.display = open ? 'block' : 'none';
-    if (ar) ar.innerText = open ? '▾' : '◂';
+    // أُبقيت للتوافق: القائمة صارت مجموعات قابلة للطي (admin-plus.js)
+    const g = document.querySelector('.sb-group[data-sb="system"]');
+    if (g && window.mimSbToggle) window.mimSbToggle(g);
 }
 
 function switchAdminTab(tabId, btn) {
