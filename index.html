@@ -809,6 +809,8 @@
     // 🆕 شكل المينيو الجديد (عروض بالأعلى، قائمة أشهى، سلة ذكية)
     document.write('<link rel="stylesheet" href="menu-modern.css?v=' + Date.now() + '">');
     document.write('<script src="menu-plus.js?v=' + Date.now() + '"><\/script>');
+    // 🔗 روابط مباشرة (?add=ID) + بكسل ميتا + مصدر الطلب (الإنستا/الإعلانات)
+    document.write('<script src="menu-links.js?v=' + Date.now() + '"><\/script>');
 </script>
 <script>
     var activeAppliedCoupon      = null;
@@ -1214,8 +1216,12 @@
             dateDate:        typeof getTodayString === 'function' ? getTodayString() : '',
             createdTimestamp: Date.now(),
             timestamp:       new Date().toLocaleTimeString('ar-IQ',
-                { hour:'2-digit', minute:'2-digit' })
+                { hour:'2-digit', minute:'2-digit' }),
+            source:          (typeof window.mim89Attribution === 'function' ? window.mim89Attribution() : '')
         };
+
+        // 📈 بكسل ميتا: حدث الشراء (يُرسل قبل التحويل للواتساب)
+        try { if (typeof window.mim89TrackPurchase === 'function') window.mim89TrackPurchase(orderData); } catch (_) {}
 
         if (typeof saveOrderLocally === 'function') saveOrderLocally(orderData);
         if (typeof db !== 'undefined' && db) {
@@ -1288,8 +1294,10 @@
         if (typeof closeModal === 'function') closeModal('cartModal');
         activeAppliedCoupon = null;
 
-        window.location.href = 'https://wa.me/9647750008630?text=' +
-            encodeURIComponent(waMsg);
+        // مهلة قصيرة تتيح للبكسل إرسال حدث الشراء قبل مغادرة الصفحة (فقط لو البكسل مفعّل)
+        const waUrl = 'https://wa.me/9647750008630?text=' + encodeURIComponent(waMsg);
+        if (window.mim89PixelOn) setTimeout(() => { window.location.href = waUrl; }, 400);
+        else window.location.href = waUrl;
     };
 
     /* ==========================================
