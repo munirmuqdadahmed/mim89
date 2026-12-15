@@ -200,7 +200,7 @@
                     <i class="fa-solid fa-gift"></i> عروض وبوكسات
                 </button>
                 <button class="sidebar-item" onclick="switchAdminTab('tabAnnouncementControl',this)">
-                    <i class="fa-solid fa-bullhorn"></i> إعلان وأسعار المينيو
+                    <i class="fa-solid fa-bullhorn"></i> إعلان وأسعار وأوقات المينيو
                 </button>
                 <button class="sidebar-item" onclick="switchAdminTab('tabAreasControl',this)">
                     <i class="fa-solid fa-map-location-dot"></i> المناطق وأجور التوصيل
@@ -1007,6 +1007,23 @@
 
     <!-- 📢 تبويب إعلان المينيو -->
     <div id="tabAnnouncementControl" class="tab-content" style="margin-top:15px;display:none;">
+        <!-- 🕒 أوقات دوام المينيو الإلكتروني -->
+        <div class="card" style="max-width:620px;margin:0 auto 14px;border-color:#10b981;">
+            <h4 style="color:#10b981;margin-bottom:8px;">🕒 أوقات دوام المينيو الإلكتروني</h4>
+            <div id="workHoursStatusNow" style="font-weight:900;margin-bottom:10px;padding:8px;border-radius:8px;background:#0b1a14;text-align:center;"></div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.88rem;color:#fff;cursor:pointer;margin-bottom:10px;">
+                <input type="checkbox" id="admWorkHoursEnabled" style="width:18px;height:18px;">
+                تفعيل تقييد أوقات الطلبات (خارج الدوام الزبون ما يكدر يطلب)
+            </label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                <div style="flex:1;min-width:130px;"><label class="section-label">وقت الفتح:</label>
+                    <input type="time" id="admWorkHoursOpen" class="gold-input"></div>
+                <div style="flex:1;min-width:130px;"><label class="section-label">وقت الإغلاق:</label>
+                    <input type="time" id="admWorkHoursClose" class="gold-input"></div>
+            </div>
+            <button onclick="saveAdminWorkingHours()" class="gold-btn" style="width:100%;background:#10b981;color:#fff;font-weight:900;">💾 حفظ أوقات الدوام</button>
+            <p class="hint" style="margin-top:8px;line-height:1.7;">إذا كان وقت الإغلاق بعد منتصف الليل (مثلاً الفتح 12:00 ظهراً والإغلاق 02:00 فجراً) يُحسب تلقائياً. إذا ألغيت التفعيل، المينيو يستقبل الطلبات طول الوقت.</p>
+        </div>
         <!-- 💲 التحكم بأسعار المينيو للزبائن -->
         <div class="card" style="max-width:620px;margin:0 auto 14px;border-color:#f59e0b;">
             <h4 style="color:#f59e0b;margin-bottom:8px;">💲 أسعار المينيو للزبائن</h4>
