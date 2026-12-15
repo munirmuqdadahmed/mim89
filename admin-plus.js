@@ -56,7 +56,7 @@
         tabMenuControl: 'صنف اصناف وجبه سعر اسعار صوره نافذ',
         tabCategoriesControl: 'قسم اقسام تصنيف',
         tabComboDealsControl: 'عرض عروض بوكس',
-        tabAnnouncementControl: 'اعلان مينيو اسعار',
+        tabAnnouncementControl: 'اعلان مينيو اسعار دوام اوقات ساعات فتح اغلاق',
         tabAreasControl: 'منطقه مناطق توصيل اجره',
         tabCustomersControl: 'زبون زباين رقم هاتف',
         tabDriversControl: 'سائق سواق دليفري',
@@ -185,6 +185,35 @@
         }
     });
 
+
+    /* ---------- أوقات دوام المينيو الإلكتروني ---------- */
+    function wh() {
+        const v = typeof window.getData === 'function' ? window.getData('sys_working_hours') : null;
+        return v && typeof v === 'object' && !Array.isArray(v) && v.open ? v : { open: '10:00', close: '23:59', enabled: false };
+    }
+    window.loadAdminWorkingHours = function () {
+        const s = wh();
+        if ($('admWorkHoursOpen')) $('admWorkHoursOpen').value = s.open;
+        if ($('admWorkHoursClose')) $('admWorkHoursClose').value = s.close;
+        if ($('admWorkHoursEnabled')) $('admWorkHoursEnabled').checked = !!s.enabled;
+        const st = $('workHoursStatusNow');
+        if (st && typeof window.isRestaurantCurrentlyOpen === 'function') {
+            const open = window.isRestaurantCurrentlyOpen();
+            st.textContent = !s.enabled ? '🟢 التقييد غير مفعّل: المينيو يستقبل الطلبات طول الوقت'
+                : (open ? '🟢 المينيو مفتوح الآن للطلبات' : '🔴 المينيو مغلق الآن (خارج أوقات الدوام)');
+            st.style.color = !s.enabled || open ? '#6ee7b7' : '#fca5a5';
+        }
+    };
+    window.saveAdminWorkingHours = function () {
+        const open = $('admWorkHoursOpen') ? $('admWorkHoursOpen').value : '';
+        const close = $('admWorkHoursClose') ? $('admWorkHoursClose').value : '';
+        const enabled = !!($('admWorkHoursEnabled') && $('admWorkHoursEnabled').checked);
+        if (enabled && (!open || !close)) { window.mimToast('⚠️ حدّد وقت الفتح ووقت الإغلاق'); return; }
+        window.setData('sys_working_hours', { open: open || '10:00', close: close || '23:59', enabled });
+        window.mimToast('✅ تم حفظ أوقات الدوام (تصل المينيو خلال ثواني)');
+        window.loadAdminWorkingHours();
+    };
+
     /* ---------- 3 و 4) آخر قسم + عنوانه ---------- */
     function titleFor(btn) {
         return btn ? btn.textContent.replace(/\s+/g, ' ').trim() : '';
@@ -197,6 +226,7 @@
                 localStorage.setItem(TAB_LS, tabId);
                 const b = btn || [...document.querySelectorAll('.admin-sidebar .sidebar-item')].find((x) => tabIdOf(x) === tabId);
                 openGroupOf(b);
+                if (tabId === 'tabAnnouncementControl') window.loadAdminWorkingHours();
                 const badge = document.querySelector('.admin-mobile-topbar .brand-badge');
                 if (badge) badge.textContent = titleFor(b) || 'MIM89 ADMIN';
                 document.title = (titleFor(b) ? titleFor(b) + ' • ' : '') + 'MIM89 ADMIN';
