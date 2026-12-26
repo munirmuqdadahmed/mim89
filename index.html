@@ -811,6 +811,8 @@
     document.write('<script src="menu-plus.js?v=' + Date.now() + '"><\/script>');
     // 🔗 روابط مباشرة (?add=ID) + بكسل ميتا + مصدر الطلب (الإنستا/الإعلانات)
     document.write('<script src="menu-links.js?v=' + Date.now() + '"><\/script>');
+    // 🍔 مصمم «اصنع برجرك بنفسك»
+    document.write('<script src="burger-builder.js?v=' + Date.now() + '"><\/script>');
 </script>
 <script>
     var activeAppliedCoupon      = null;
@@ -1266,7 +1268,7 @@
                         items: cart.map(i => ({
                             id: i.id, name: String(i.name || ''),
                             qty: cleanPrice(i.qty) || 1, price: cleanPrice(i.price) || 0,
-                            itemNotes: []
+                            itemNotes: i.customNotes ? [String(i.customNotes).slice(0, 500)] : []
                         })),
                         subtotal: subtotal, discount: discount, deliveryFee: fee,
                         totalAmount: total,
