@@ -193,6 +193,9 @@
                 <button class="sidebar-item" onclick="switchAdminTab('tabMenuControl',this)">
                     <i class="fa-solid fa-utensils"></i> الأصناف والأسعار
                 </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabBurgerBuilder',this); if(window.MIMBB) MIMBB.renderAdmin('bbAdminRoot');">
+                    <i class="fa-solid fa-burger"></i> مصمم «اصنع برجرك»
+                </button>
                 <button class="sidebar-item" onclick="switchAdminTab('tabCategoriesControl',this)">
                     <i class="fa-solid fa-layer-group"></i> الأقسام
                 </button>
@@ -1006,6 +1009,10 @@
     </div>
 
     <!-- 📢 تبويب إعلان المينيو -->
+    <div id="tabBurgerBuilder" class="tab-content" style="margin-top:15px;display:none;">
+        <div id="bbAdminRoot"></div>
+    </div>
+
     <div id="tabAnnouncementControl" class="tab-content" style="margin-top:15px;display:none;">
         <!-- 🕒 أوقات دوام المينيو الإلكتروني -->
         <div class="card" style="max-width:620px;margin:0 auto 14px;border-color:#10b981;">
@@ -2518,6 +2525,7 @@
     sessionStorage.removeItem('mim89_force_fresh');
     document.write('<script src="app.js?v=' + mimV + '"><\/script>');
     document.write('<script src="ui-config.js?v=' + mimV + '"><\/script>');
+    document.write('<script src="burger-builder.js?v=' + mimV + '"><\/script>');
 </script>
 <script>
 /* ==========================================

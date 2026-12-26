@@ -56,6 +56,7 @@
         tabMenuControl: 'صنف اصناف وجبه سعر اسعار صوره نافذ',
         tabCategoriesControl: 'قسم اقسام تصنيف',
         tabComboDealsControl: 'عرض عروض بوكس',
+        tabBurgerBuilder: 'برجر مصمم اصنع بنفسك مكونات صوص جبن بناء',
         tabAnnouncementControl: 'اعلان مينيو اسعار دوام اوقات ساعات فتح اغلاق',
         tabAreasControl: 'منطقه مناطق توصيل اجره',
         tabCustomersControl: 'زبون زباين رقم هاتف',
