@@ -777,7 +777,7 @@ function setData(key, val) {
                 .catch(err => {
                     console.error("Cloud setData error [" + key + "]:", err);
                     if (typeof showCloudErrorBanner === 'function')
-                        showCloudErrorBanner(translateFirestoreError(err));
+                        showCloudErrorBanner(translateFirestoreError(err, 'system_store/' + key));
                 });
         } catch (_) {}
     }
@@ -893,7 +893,7 @@ function setupCloudRealtimeSync() {
         err => {
             console.error("خطأ مزامنة:", err);
             if (typeof showCloudErrorBanner === 'function')
-                showCloudErrorBanner(translateFirestoreError(err));
+                showCloudErrorBanner(translateFirestoreError(err, 'قراءة menu_items'));
         }
     );
 }
@@ -1671,10 +1671,19 @@ function notifyMenuUpdated() {
 /* ==========================================
    🌐 أخطاء Firebase - ترجمة عربية
    ========================================== */
-function translateFirestoreError(err) {
+function translateFirestoreError(err, where) {
     const code = (err && err.code) ? String(err.code) : '';
-    if (code.includes('permission-denied'))
-        return "🚫 قواعد الأمان ترفض العملية.\nالحل: Firebase Console → Firestore → Rules";
+    if (code.includes('permission-denied')) {
+        let who = 'غير معروف';
+        try {
+            const u = (typeof auth !== 'undefined' && auth) ? auth.currentUser : null;
+            who = !u ? 'غير مسجّل دخول' : (u.isAnonymous ? 'مجهول (anonymous)' : (u.email || 'مسجّل'));
+        } catch (_) {}
+        return "🚫 قواعد الأمان ترفض العملية." +
+            (where ? "\nالمكان: " + where : "") +
+            "\nالحساب الحالي: " + who +
+            "\nالحل: سجّل خروج ثم دخول من جديد؛ وإن بقي، راجع Firebase Console → Firestore → Rules";
+    }
     if (code.includes('deadline-exceeded'))
         return "⏱️ الخادم لم يرد — تحقق من قواعد الأمان (Rules).";
     if (code.includes('unavailable'))
@@ -5435,7 +5444,7 @@ function markDeliveryOrderSettled(orderId) {
                 settledBy:        ord.settledBy,
                 lastModified:     ord.lastModified
             }, { merge: true })
-            .catch(err => showCloudErrorBanner(translateFirestoreError(err)));
+            .catch(err => showCloudErrorBanner(translateFirestoreError(err, 'completed_orders (تصفية دليفري)')));
     }
 
     renderPendingDeliveriesList();
@@ -7266,7 +7275,7 @@ async function saveCategoriesToCloud(categories) {
             .set({ content: JSON.stringify(categories), updatedAt: Date.now() });
         return { ok: true };
     } catch (e) {
-        showCloudErrorBanner(translateFirestoreError(e));
+        showCloudErrorBanner(translateFirestoreError(e, 'system_store/sys_categories'));
         return { ok: false, error: e.message || String(e) };
     }
 }
