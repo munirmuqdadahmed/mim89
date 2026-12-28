@@ -193,6 +193,9 @@
                 <button class="sidebar-item" onclick="switchAdminTab('tabMenuControl',this)">
                     <i class="fa-solid fa-utensils"></i> الأصناف والأسعار
                 </button>
+                <button class="sidebar-item" onclick="switchAdminTab('tabQuickOffers',this); if(window.MIMQO) MIMQO.render('qoAdminRoot');">
+                    <i class="fa-solid fa-bolt"></i> ⚡ عروض سريعة
+                </button>
                 <button class="sidebar-item" onclick="switchAdminTab('tabBurgerBuilder',this); if(window.MIMBB) MIMBB.renderAdmin('bbAdminRoot');">
                     <i class="fa-solid fa-burger"></i> مصمم «اصنع برجرك»
                 </button>
@@ -1009,6 +1012,10 @@
     </div>
 
     <!-- 📢 تبويب إعلان المينيو -->
+    <div id="tabQuickOffers" class="tab-content" style="margin-top:15px;display:none;">
+        <div id="qoAdminRoot"></div>
+    </div>
+
     <div id="tabBurgerBuilder" class="tab-content" style="margin-top:15px;display:none;">
         <div id="bbAdminRoot"></div>
     </div>
@@ -2526,6 +2533,7 @@
     document.write('<script src="app.js?v=' + mimV + '"><\/script>');
     document.write('<script src="ui-config.js?v=' + mimV + '"><\/script>');
     document.write('<script src="burger-builder.js?v=' + mimV + '"><\/script>');
+    document.write('<script src="quick-offers.js?v=' + mimV + '"><\/script>');
 </script>
 <script>
 /* ==========================================
