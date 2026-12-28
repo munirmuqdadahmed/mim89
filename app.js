@@ -9353,7 +9353,10 @@ function startHiddenDiagnosticBar() {
         }, 1000);
 
         let pressTimer = null;
+        // لا يعمل إلا إذا فُتح الرابط بـ ?diag=1 (للفحص الفني فقط) - الزبائن والكاشير لا يرونه أبداً
+        const diagOn = /[?&]diag=1(&|$)/.test(location.search);
         const startPress = () => {
+            if (!diagOn) return;
             pressTimer = setTimeout(() => {
                 bar.style.display = (bar.style.display === 'none') ? 'block' : 'none';
             }, 3000);
