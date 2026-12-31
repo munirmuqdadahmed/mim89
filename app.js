@@ -5316,6 +5316,43 @@ function getUnsettledDeliveryOrders() {
 }
 
 /* ==========================================
+   🛵 خروج الطلب تلقائياً: بعد 15 دقيقة من إنشاء الطلب (20 دقيقة إذا فيه كنتاكي)
+   يتحول من «لسا بالمحل» إلى «طلع مع السائق» بدون ما أحد يضغط.
+   ========================================== */
+const AUTO_PICKUP_MIN = 15, AUTO_PICKUP_KFC_MIN = 20;
+function mim89AutoPickupMinutes(o) {
+    const items = Array.isArray(o && o.items) ? o.items : [];
+    const kfc = items.some(i => /كنتاكي|كنتاكى|kfc|kentucky/i.test(String((i && (i.name || i.itemName)) || '')));
+    return kfc ? AUTO_PICKUP_KFC_MIN : AUTO_PICKUP_MIN;
+}
+function mim89AutoPickupSweep() {
+    try {
+        if (!document.getElementById('pendingDeliveriesList')) return; // يشتغل بصفحة الكاشير فقط
+        const all = getData('sys_completed_orders') || [];
+        const now = Date.now(), due = [];
+        getUnsettledDeliveryOrders().forEach(o => {
+            if (o.driverPickedUp || o.driverDelivered || o.mergedInto) return;
+            const created = cleanPrice(o.createdTimestamp);
+            if (!created) return;
+            if (now - created >= mim89AutoPickupMinutes(o) * 60000) due.push(String(o.id));
+        });
+        if (!due.length) return;
+        due.forEach(id => {
+            const o = all.find(x => String(x.id) === id); if (!o) return;
+            o.driverPickedUp = true; o.driverPickedUpTs = now; o.autoPickedUp = true;
+            if (db) db.collection('completed_orders').doc(id)
+                .set({ driverPickedUp: true, driverPickedUpTs: now, autoPickedUp: true }, { merge: true })
+                .catch(err => console.warn('تعذّر رفع الخروج التلقائي:', err));
+        });
+        try { localStorage.setItem('sys_completed_orders', JSON.stringify(all)); } catch (_) {}
+        const modal = document.getElementById('pendingDeliveriesModal');
+        if (modal && modal.style.display !== 'none' && typeof renderPendingDeliveriesList === 'function') renderPendingDeliveriesList();
+    } catch (e) { console.warn('auto pickup sweep:', e); }
+}
+setInterval(mim89AutoPickupSweep, 30000);
+setTimeout(mim89AutoPickupSweep, 4000);
+
+/* ==========================================
    📱 ذمة تطبيقات التوصيل (منفصلة عن ذمة السائقين)
    ========================================== */
 // طلبات منصات التوصيل غير المسواة بس (تُدفع بحوالة بنكية شهرية)
@@ -5458,6 +5495,7 @@ function openPendingDeliveriesModal() {
 }
 
 function renderPendingDeliveriesList() {
+    if (typeof mim89AutoPickupSweep === 'function') mim89AutoPickupSweep();
     const container  = document.getElementById('pendingDeliveriesList');
     const summaryEl  = document.getElementById('pendingDeliveriesSummary');
     if (!container) return;
@@ -5517,7 +5555,7 @@ function renderPendingDeliveriesList() {
                 // 🆕 يبيّن إذا السائق أكّد استلامه من صفحته (driver.html) أو
                 // إذا لسا بالمحل ما طلع بعد - يجاوب "شنو طلع وشنو لسا هنا"
                 (o.driverPickedUp
-                    ? '<span style="font-size:0.68rem;color:#10b981;font-weight:bold;"> — 🛵 طلع مع السائق</span>'
+                    ? '<span style="font-size:0.68rem;color:#10b981;font-weight:bold;"> — 🛵 خرج الطلب' + (o.autoPickedUp ? ' (تلقائي)' : '') + '</span>'
                     : '<span style="font-size:0.68rem;color:#f59e0b;font-weight:bold;"> — 🏪 لسا بالمحل</span>') +
                 '<div style="font-size:0.72rem;color:' + tColor + ';">⏱ ' + mins + ' دقيقة</div>' +
                 '<div style="font-size:0.8rem;color:#10b981;font-weight:bold;">' +
