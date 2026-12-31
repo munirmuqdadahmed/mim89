@@ -5539,12 +5539,13 @@ function renderPendingDeliveriesList() {
         byDriver[d].push(o);
     });
 
-    container.innerHTML = Object.keys(byDriver).map(driver => {
+    const logParts = [];
+    const cardsHtml = Object.keys(byDriver).map(driver => {
         const dOrders = byDriver[driver];
         const dTotal  = dOrders.reduce((s,o) => s + cleanPrice(o.totalAmount), 0);
         const dFees   = dOrders.reduce((s,o) => s + cleanPrice(o.deliveryFee),  0);
 
-        const rows = dOrders.map(o => {
+        const rowOf = o => {
             const mins = Math.floor((Date.now() - cleanPrice(o.createdTimestamp)) / 60000);
             const tColor = mins > 45 ? '#ef4444' : (mins > 25 ? '#f59e0b' : '#888');
             return '<div style="display:flex;justify-content:space-between;align-items:center;' +
@@ -5566,7 +5567,13 @@ function renderPendingDeliveriesList() {
                 'style="background:#10b981;color:#fff;border:none;padding:7px 10px;' +
                 'font-size:0.72rem;font-weight:900;white-space:nowrap;">✅ تسليم</button>' +
                 '</div>';
-        }).join('');
+        };
+        // 🆕 اللي «خرج الطلب» يختفي من القائمة ويبقى بالسجل (زر صغير بالأعلى)
+        const inShop = dOrders.filter(o => !o.driverPickedUp);
+        const outOrders = dOrders.filter(o => o.driverPickedUp);
+        if (outOrders.length) logParts.push('<div style="color:#10b981;font-weight:bold;font-size:0.78rem;margin:8px 0 4px;">🛵 ' + driver + ' — ' + outOrders.length + ' خرج</div>' + outOrders.map(rowOf).join(''));
+        const rows = inShop.length ? inShop.map(rowOf).join('')
+            : '<div style="text-align:center;color:#10b981;font-size:0.78rem;padding:8px;">كل طلباته خرجت ← شوفها بالسجل 📜</div>';
 
         return '<div style="background:#111116;border:1px solid #f59e0b;' +
             'border-radius:9px;padding:10px;margin-bottom:10px;">' +
@@ -5574,7 +5581,7 @@ function renderPendingDeliveriesList() {
             'margin-bottom:7px;border-bottom:1px dashed #333;padding-bottom:5px;">' +
             '<strong style="color:#fff;">🛵 ' + driver + '</strong>' +
             '<span style="background:#ef4444;color:#fff;padding:2px 8px;border-radius:4px;' +
-            'font-size:0.72rem;font-weight:bold;">' + dOrders.length + ' طلب</span>' +
+            'font-size:0.72rem;font-weight:bold;">' + inShop.length + ' بالمحل' + (outOrders.length ? ' · ' + outOrders.length + ' خرج' : '') + '</span>' +
             '</div>' + rows +
             '<div style="border-top:1px dashed #333;padding-top:7px;margin-top:5px;' +
             'display:flex;justify-content:space-between;align-items:center;">' +
@@ -5591,6 +5598,17 @@ function renderPendingDeliveriesList() {
             'font-weight:900;font-size:0.72rem;white-space:nowrap;">تصفية الكل</button>' +
             '</div></div>';
     }).join('');
+
+    const logBtn = logParts.length
+        ? '<div style="margin-bottom:8px;"><button type="button" onclick="mim89ToggleOutLog()" style="background:#1d1d27;color:#10b981;border:1px solid #10b981;border-radius:8px;padding:4px 10px;font-size:0.72rem;font-weight:900;cursor:pointer;font-family:inherit;">📜 سجل الخارجين (' + (pending.filter(o => o.driverPickedUp).length) + ')</button></div>' +
+          '<div id="mimOutLog" style="display:' + (window.mimOutLogOpen ? 'block' : 'none') + ';background:#0a0a0e;border:1px dashed #10b981;border-radius:9px;padding:8px;margin-bottom:10px;">' + logParts.join('') + '</div>'
+        : '';
+    container.innerHTML = logBtn + cardsHtml;
+}
+function mim89ToggleOutLog() {
+    window.mimOutLogOpen = !window.mimOutLogOpen;
+    const el = document.getElementById('mimOutLog');
+    if (el) el.style.display = window.mimOutLogOpen ? 'block' : 'none';
 }
 
 function settleDriverAccount(driverName) {
