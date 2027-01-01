@@ -7440,11 +7440,59 @@ function renderAdminCategories() {
     ).join('');
 }
 
-function renderAdminItems() {
-    const items      = getData('sys_items')      || [];
+/* 🔎 فلتر سريع للأصناف بالأدمن: بحث + أزرار الأقسام (+ تعديل سعر القسم دفعة وحدة) */
+window.adminItemsCat = window.adminItemsCat || 'all';
+window.adminItemsQ   = window.adminItemsQ   || '';
+function adminItemsSetCat(c) { window.adminItemsCat = String(c); renderAdminItems(); }
+function adminItemsSetQ(v)   { window.adminItemsQ = String(v || ''); renderAdminItems(true); }
+function adminItemsBulkPrice() {
+    const cat = window.adminItemsCat;
+    if (cat === 'all') return alert('اختر قسماً أولاً.');
+    const v = prompt('اكتب المبلغ اللي يُضاف على كل أصناف هذا القسم (مثال: 500)\nولإنقاص السعر اكتب رقماً سالباً (مثال: -250):', '0');
+    if (v === null) return;
+    const d = parseInt(String(v).replace(/[^\d-]/g, ''), 10);
+    if (!d) return alert('المبلغ غير صحيح.');
+    const list = (getData('sys_items') || []).filter(i => String(getItemCategory(i)) === String(cat));
+    if (!list.length) return;
+    if (!confirm('سيتغير سعر ' + list.length + ' صنف بمقدار ' + d.toLocaleString('en-US') + ' د.ع. تأكيد؟')) return;
+    list.forEach(i => { const np = Math.max(0, cleanPrice(i.price) + d); updateItemInline(i.id, 'price', np); });
+    renderAdminItems();
+}
+function adminItemsFilterBar(items, categories) {
+    const table = document.getElementById('adminItemsTable');
+    if (!table) return;
+    const host = table.closest('.card'); if (!host) return;
+    let bar = document.getElementById('adminItemsFilter');
+    if (!bar) {
+        bar = document.createElement('div'); bar.id = 'adminItemsFilter';
+        const wrap = table.closest('div[style*="overflow-x"]') || table.parentElement;
+        wrap.parentElement.insertBefore(bar, wrap);
+    }
+    const cnt = {}; items.forEach(i => { const k = String(getItemCategory(i)); cnt[k] = (cnt[k] || 0) + 1; });
+    const chip = (id, label, n) => '<button type="button" onclick="adminItemsSetCat(\'' + id + '\')" style="flex:none;border:1px solid ' +
+        (String(window.adminItemsCat) === String(id) ? '#fbbf24;background:#fbbf24;color:#000' : '#2a2a38;background:#14141b;color:#ddd') +
+        ';border-radius:999px;padding:6px 12px;font-family:inherit;font-weight:800;font-size:.78rem;cursor:pointer;">' + label + ' <span style="opacity:.7">' + n + '</span></button>';
+    const q = document.getElementById('adminItemsQ');
+    const keep = q && document.activeElement === q;
+    bar.innerHTML =
+        '<input id="adminItemsQ" type="search" placeholder="🔎 ابحث عن صنف..." value="' + String(window.adminItemsQ).replace(/"/g, '&quot;').replace(/</g, '&lt;') + '" oninput="adminItemsSetQ(this.value)" ' +
+        'style="width:100%;box-sizing:border-box;background:#0d0d11;border:1px solid #2a2a38;border-radius:10px;color:#fff;padding:9px 12px;font-family:inherit;margin-bottom:8px;">' +
+        '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;">' + chip('all', 'الكل', items.length) +
+        categories.map(c => chip(c.id, String(c.name).replace(/</g, '&lt;'), cnt[String(cleanPrice(c.id))] || 0)).join('') + '</div>' +
+        (window.adminItemsCat !== 'all' ? '<button type="button" onclick="adminItemsBulkPrice()" style="margin:4px 0 8px;background:#1d1d27;color:#fbbf24;border:1px dashed #fbbf24;border-radius:10px;padding:7px 12px;font-family:inherit;font-weight:800;font-size:.76rem;cursor:pointer;">⚡ تعديل سعر القسم كله دفعة وحدة</button>' : '');
+    if (keep) { const n = document.getElementById('adminItemsQ'); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (_) {} } }
+}
+
+function renderAdminItems(keepBar) {
+    const allItems   = getData('sys_items')      || [];
     const categories = getData('sys_categories') || [];
     const tbody      = document.getElementById('adminItemsTable');
     if (!tbody) return;
+    if (keepBar !== true) adminItemsFilterBar(allItems, categories);
+    const qn = String(window.adminItemsQ || '').trim().toLowerCase();
+    const items = allItems.filter(i =>
+        (window.adminItemsCat === 'all' || String(getItemCategory(i)) === String(window.adminItemsCat)) &&
+        (!qn || String(i.name || '').toLowerCase().includes(qn)));
 
     if (items.length === 0) {
         tbody.innerHTML =
